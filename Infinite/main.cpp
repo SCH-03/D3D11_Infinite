@@ -35,6 +35,21 @@ ComPtr<ID3D11RenderTargetView> _renderTargetView;
 ComPtr<ID3D11Texture2D> backBuffer = nullptr;
 
 
+
+
+// 정점 구조체
+// 위치 등 다양한 데이터가 추가될 수 있음.
+typedef struct
+{
+    XMFLOAT3 pos;   // x, y, z
+} vertex_t;
+
+
+static ID3D11VertexShader* spVertexShader;
+static ID3D11PixelShader* spPixelShader;
+static ID3D11Buffer* spVertexBuffer;
+
+
 HRESULT InitializeD3D11(HWND _hwnd)
 {
     // 스왑체인 속성값 설정
@@ -45,17 +60,18 @@ HRESULT InitializeD3D11(HWND _hwnd)
     // 버퍼 사이즈 지정
     // 현재는 Clear로 지워주고만 있어서 Width와 Height 값을 수정해줘도 확인이 불가능한듯하다.
     // 아마 실제로 Draw하는 일이 생기면 확인가능 할듯함.
-    swapChainDesc.BufferDesc.Width  = 960;      // 해상도 너비
-    swapChainDesc.BufferDesc.Height = 480;      // 해상도 높이
+    swapChainDesc.BufferDesc.Width  = 1280;      // 해상도 너비
+    swapChainDesc.BufferDesc.Height = 360;      // 해상도 높이
 
     // 주사율 설정
     swapChainDesc.BufferDesc.RefreshRate.Numerator      = 60;    // 새로고침 빈도
     swapChainDesc.BufferDesc.RefreshRate.Denominator    = 1;   // 
 
     // 포맷
-    // DXGI_FORMAT_R8G8B8A8_UNORM: 각 색 채널에 대해 8비트 및 8비트 알파를 지원하는 4개 구성 요소의 32비트 부호 없는 정규화된 정수 형식입니다.
-    swapChainDesc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-
+    // DXGI_FORMAT_R8G8B8A8_UNORM: 각 색 채널에 대해 8비트 및 8비트 알파를 지원하는 4개 구성 요소의 32비트 부호 없는 정규화된 정수 형식.
+    //swapChainDesc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    swapChainDesc.BufferDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
+    
     // 화면 출력 방식 지정 - 스캔라인의 방향 정하기
     // DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED이면 위에서부터 한줄씩 차례로 출력함
     swapChainDesc.BufferDesc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
@@ -119,6 +135,7 @@ HRESULT InitializeD3D11(HWND _hwnd)
 
     // 스왑체인에서 백 버퍼 포인터 가져와서 backBuffer에 저장.
     // 버퍼는 2차원 모니터 이기 때문에 ID3D11Texture2D 인터페이스로 되어있음.
+    // 스왑체인은 buffer들을 갖고있는 컬렉터
     hr = _swapChain->GetBuffer(
         0,                                  // desc.BufferCount 가 1이라 0번쩌 버퍼를 지정
         __uuidof(ID3D11Texture2D),          // 텍스처 타입 지정
@@ -135,17 +152,6 @@ HRESULT InitializeD3D11(HWND _hwnd)
         _renderTargetView.GetAddressOf()    // 렌더타겟 뷰 인더페이스 저장할 변수
     );
 
-
-
-    return hr;
-
-}
-
-
-
-// 더블 버퍼링을 사용하기 때문에 백버퍼에서 그려진 내용을 프론트버퍼로 옮기는 것이 기본 개념. 매 프레임 이 작업이 반복된다.
-void Render()
-{
     // 디바이스 컨텍스트에서 OM 에서 사용할 렌더타겟 지정
     _deviceContext->OMSetRenderTargets(
         1,
@@ -153,14 +159,6 @@ void Render()
         nullptr
     );
 
-
-    float _clearColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-
-    // 렌더타겟 뷰 초기화 : 이전 프레임에 그려진 내용 초기화 작업
-    _deviceContext->ClearRenderTargetView(
-        _renderTargetView.Get(),
-        _clearColor
-    );
 
     // 뷰포트 설정
     // 뷰포트는 렌더 타겟의 렌더링 영역에 대한 설정이다. 렌더타겟의 넓이, 높이, 깊이 등
@@ -177,18 +175,233 @@ void Render()
     } D3D11_VIEWPORT;*/
 
     D3D11_VIEWPORT _viewport;
-    _viewport.TopLeftX = 100;         // 윈도우 창 해상도 기준   
-    _viewport.TopLeftY = 100;         // 윈도우 창 해상도 기준
-    _viewport.Width = 0;
-    _viewport.Height = 0;
+    _viewport.TopLeftX = 0;         // 윈도우 창 해상도 기준   
+    _viewport.TopLeftY = 0;         // 윈도우 창 해상도 기준
+    _viewport.Width = 1280;
+    _viewport.Height = 720;
     _viewport.MinDepth = 0;
-    _viewport.MaxDepth = 0;
+    _viewport.MaxDepth = 0;         //3d의 경우 1 (DX - 0~1(z))
 
+    // 뷰포트 배열을 파이프라인의 래스터라이저 단계에 바인딩합니다
     _deviceContext->RSSetViewports(1, &_viewport);  // 뷰포트 개수 와 뷰포트 구조체 배열
+    // 다수의 뷰포트를 활용하면 서로 다른 화면이 표시되는 2인용 게임, UI컨트롤 등의 기능을 구현할 수 있다.
 
+
+
+
+
+
+
+
+    // 셰이더, 컴파일 오류를 받을 이진 개체
+    ID3DBlob* pVertexShaderBlob = nullptr;
+    ID3DBlob* pPixelShaderBlob = nullptr;
+    ID3DBlob* pErrorBlob = nullptr;
+
+    // 정점 셰이더 컴파일
+    hr = D3DCompileFromFile(
+        TEXT("VertexShader.hlsl"),          // 셰이더 코드가 포함된 파일이름
+        nullptr,                            // 셰이더 매크로를 정의하는 구조체 포인터
+        nullptr,                            // 셰이더 컴파일러가 include 파일 처리에 사용하는 인터페이스 포인터
+        "VSmain",                           // 진입점
+        "vs_5_0",                           // 버전
+        0,                                  // 컴파일 옵션
+        0,                                  // 컴파일 옵션 2
+        &pVertexShaderBlob,                 // 컴파일된 셰이더 데이터 포인터를 받을 주소
+        &pErrorBlob                         // 컴파일 에러 데이터 포인터를 받을 주소
+    );
+    // blob :  Binary Large Object 바이너리 형태로 큰 객체를 저장.
+    assert(SUCCEEDED(hr));
+
+    hr = _device->CreateVertexShader(
+        pVertexShaderBlob->GetBufferPointer(),      // 컴파일된 셰이더 데이터 포인터
+        pVertexShaderBlob->GetBufferSize(),         // 셰이더 데이터 길이
+        nullptr,                                    // 셰이더 동적링크 관련 인터페이스 포인터
+        &spVertexShader                             // 정점 셰이더 인터페이스를 받을 주소
+    );
+    assert(SUCCEEDED(hr));
+
+    // hlsl -> Blob -> shader객체(spVertexShader)
+
+    hr = D3DCompileFromFile(
+        TEXT("PixelShader.hlsl"),
+        nullptr,
+        nullptr,
+        "PSmain",
+        "ps_5_0",
+        0,
+        0,
+        &pPixelShaderBlob,
+        &pErrorBlob
+    );
+    assert(SUCCEEDED(hr));
+
+    hr = _device->CreatePixelShader(
+        pPixelShaderBlob->GetBufferPointer(),
+        pPixelShaderBlob->GetBufferSize(),
+        nullptr,
+        &spPixelShader
+    );
+    assert(SUCCEEDED(hr));
+
+
+    // GPU에게 정점의 정보를 알려주기 위한 구조체 초기화
+    D3D11_INPUT_ELEMENT_DESC vertexLayoutDesc;
+
+    vertexLayoutDesc.SemanticName = "POSITION";                     // 데이터 용도
+    vertexLayoutDesc.SemanticIndex = 0;                             // 용도가 겹칠경우 사용할 색인 번호
+    vertexLayoutDesc.Format = DXGI_FORMAT_R32G32B32_FLOAT;          // 데이터 용도 , 스왑체인의 포맷가 다르면?
+    vertexLayoutDesc.InputSlot = 0;                                 // 버퍼의 슬롯 번호
+    vertexLayoutDesc.AlignedByteOffset = 0;                         // 구조체에서 요소의 시작 위치 (바이트 단위)
+    vertexLayoutDesc.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;  // 입력 데이터 분류법
+    vertexLayoutDesc.InstanceDataStepRate = 0;                      // 인스턴싱에 사용할 배수
+
+
+    // 파이프라인에 전송할 레이아웃 배열
+    D3D11_INPUT_ELEMENT_DESC layoutArr[] = {
+        vertexLayoutDesc
+    };
+
+    // 파이프라인에서 사용할 레이아웃 생성
+    // 입력 어셈블러(IA) 단계에서 바인딩 되어야한다.
+    /* 
+    셰이더 서명(shader signature)에서 입력 레이아웃 개체를 만들면 입력 레이아웃 개체를 동일한 입력 서명(의미 체계 포함)이 있는 다른 셰이더와 함께 다시 사용할 수 있습니다.
+    이렇게 하면 동일한 입력을 사용하는 많은 셰이더로 작업할 때 입력 레이아웃 개체 만들기가 간소화됩니다.
+    */
+    ID3D11InputLayout* pVertexLayout = nullptr;
+    hr = _device->CreateInputLayout(
+        layoutArr,                                  // 레이아웃 배열
+        ARRAYSIZE(layoutArr),                       // 레이아웃 배열 크기
+        pVertexShaderBlob->GetBufferPointer(),      // 컴파일된 셰이더 포인터
+        pVertexShaderBlob->GetBufferSize(),         // 셰이더 데이터의 크기
+        &pVertexLayout                              // 생성된 레이아웃을 포인터로 받을 주소
+    );
+    assert(SUCCEEDED(hr));
+
+
+    // 정점 레이아웃 설정
+    _deviceContext->IASetInputLayout(pVertexLayout);
+
+    // 사용이 끝났으니 해제
+    pVertexShaderBlob->Release();
+	pVertexShaderBlob = nullptr;
+
+	pPixelShaderBlob->Release();
+	pPixelShaderBlob = nullptr;
+
+	pVertexLayout->Release();
+	pVertexLayout = nullptr;
+
+    vertex_t vertices[3] = {
+        XMFLOAT3(0.f, 1.f, 0.0f),
+        XMFLOAT3(1.f, -1.f, 0.0f),
+        XMFLOAT3(-1.f, -1.f, 0.0f)
+    };
+
+
+    // 정점 버퍼에 대한 정보 구조체 초기화
+    /* 
+    typedef enum D3D11_USAGE {
+        D3D11_USAGE_DEFAULT = 0,            GPU에서 읽기 및 쓰기 엑세스가 필요한 리소스
+        D3D11_USAGE_IMMUTABLE = 1,          GPU에서만 읽을 수 있는 리소스 CPU에서 엑세스 불가능
+        D3D11_USAGE_DYNAMIC = 2,            GPU(읽기전용), CPU(쓰기전용)으로 엑세스 할수있는 리소스. 동적리소스-Map메서드를 사용하여 프레임당 한번 업데이트
+        D3D11_USAGE_STAGING = 3             GPU에서 CPU로의 데이터 전송(복사)을 지원하는 리소스.
+    };
+    */
+    /*typedef enum D3D11_BIND_FLAG {
+        D3D11_BIND_VERTEX_BUFFER = 0x1L,
+        D3D11_BIND_INDEX_BUFFER = 0x2L,
+        D3D11_BIND_CONSTANT_BUFFER = 0x4L,
+        D3D11_BIND_SHADER_RESOURCE = 0x8L,
+        D3D11_BIND_STREAM_OUTPUT = 0x10L,
+        D3D11_BIND_RENDER_TARGET = 0x20L,
+        D3D11_BIND_DEPTH_STENCIL = 0x40L,
+        D3D11_BIND_UNORDERED_ACCESS = 0x80L,
+        D3D11_BIND_DECODER = 0x200L,
+        D3D11_BIND_VIDEO_ENCODER = 0x400L
+    };*/
+    D3D11_BUFFER_DESC bufferDesc;
+    bufferDesc.ByteWidth = sizeof(vertices);            // 버퍼 크기
+    bufferDesc.Usage = D3D11_USAGE_DEFAULT;             // 버퍼 용도
+    bufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;    // 바인딩할 파이프라인
+    bufferDesc.CPUAccessFlags = 0;                      // CPU의 접근 권한
+    bufferDesc.MiscFlags = 0;                           // 리소스 옵션
+    bufferDesc.StructureByteStride = sizeof(vertex_t);  // 한 데이터 폭 
+
+
+    // 초기화할 정버 버퍼 서브리소스 구조체
+    // 하위 리소스를 초기화하기 위한 데이터 지정
+    // 현재는 크기전달용
+    // 나중에 2D 3D texture사용시 SysMemPitch, SysMemSlicePitch값을 넣어준다.
+    D3D11_SUBRESOURCE_DATA vertexSubresource;
+
+    vertexSubresource.pSysMem = vertices;       // 전송할 데이터 포인터
+    vertexSubresource.SysMemPitch = 0;          // 다음 행으로 가기 위한 시스템 바이트 수
+    vertexSubresource.SysMemSlicePitch = 0;     // 다음 면으로 가기 위한 시스템 바이트 수
+
+    // 정점버퍼 생성
+    hr = _device->CreateBuffer(
+        &bufferDesc,            // 버퍼 정보 구조체 포인터
+        &vertexSubresource,     // 정점 서브리소스 포인터
+        &spVertexBuffer         // 만들어진 버퍼 리소스 포인터를 받을 주소
+    );
+    assert(SUCCEEDED(hr));
+
+
+    // 파이프라인에 정점 버퍼 설정
+    UINT stride = sizeof(vertex_t);
+    UINT offset = 0;
+
+    _deviceContext->IASetVertexBuffers(
+        0,                  // 슬롯번호
+        1,                  // 버퍼의 개수
+        &spVertexBuffer,    // 정점 버퍼
+        &stride,            // 폭
+        &offset             // 시작점
+    );
+
+
+    // 삼각형 그리는 방법 설정
+    _deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+    return hr;
+
+}
+
+
+
+// 더블 버퍼링을 사용하기 때문에 백버퍼에서 그려진 내용을 프론트버퍼로 옮기는 것이 기본 개념. 매 프레임 이 작업이 반복된다.
+void Render()
+{
+   
 
     // 무언가 렌더링 작업 진행....
+    float _clearColor[4] = { 0.5f, 0.5f, 1.0f, 1.0f };
 
+    // 렌더타겟 뷰 초기화 : 이전 프레임에 그려진 내용 초기화 작업
+    _deviceContext->ClearRenderTargetView(
+        _renderTargetView.Get(),            // 대상 렌더타겟 뷰
+        _clearColor                         // 채울 색상
+    );
+
+    // 셰이더 설정
+    // 꼭짓점 셰이더를 디바이스로 설정.
+    _deviceContext->VSSetShader(
+        spVertexShader,     // 설정할 정점 셰이더 NULL을 전달하면 VS 파이프라인 단계가 비활성화됨.
+        nullptr,            // HLSL 클래스를 캡슐화하는 인터페이스 포인터 배열
+        0                   // 배열 길이
+    );
+
+    _deviceContext->PSSetShader(
+        spPixelShader,
+        nullptr,
+        0
+    );
+
+    _deviceContext->Draw(
+        3,                      // 그릴 정점 개수
+        0                       // 시작 오프셋
+    );
 
 
     /*HRESULT Present(
@@ -225,6 +438,9 @@ void Cleanup()
     if (_swapChain) _swapChain->Release();                        // swap chain 해제
     if (_deviceContext) _deviceContext->Release();                // GPU 컨텍스트 해제
     if (_device) _device->Release();                              // GPU 장치 해제
+    if (spVertexBuffer) spVertexBuffer->Release();
+    if (spVertexShader) spVertexShader->Release();
+    if (spPixelShader) spPixelShader->Release();
 }
 
 
@@ -243,6 +459,7 @@ LRESULT CALLBACK WndProc(
     switch (msg)                    // 메시지에 따라 처리할 작업이 달라짐
     {
     case WM_DESTROY:                // 윈도우가 파괴될때 발생하는 메시지
+        Cleanup();                  // D3D11에서 사용한 리소스 해제(GPU 리소스 정리 메모리 누수 방지)
         PostQuitMessage(0);         // 메시지 루프에 WM_QUIT 메시지를 보내서 프로그램 종료를 알리는 함수
         return 0;                   // 
     }
@@ -281,7 +498,9 @@ int WINAPI wWinMain(
         LPCSTR    lpszClassName;
     } WNDCLASSA, * PWNDCLASSA, * NPWNDCLASSA, * LPWNDCLASSA;*/
 
-    WNDCLASS wc = {};                   
+    WNDCLASS wc = {};    
+    ZeroMemory(&wc, sizeof(wc));
+
     wc.lpfnWndProc = WndProc;           // 윈도우 프로시저 함수 포인터 (윈도우 메시지를 처리하는 함수)
     wc.hInstance = hInstance;           // 프로그램 인스턴스 핸들
     wc.lpszClassName = L"Infinite";     // 윈도우 클래스 이름
@@ -309,11 +528,11 @@ int WINAPI wWinMain(
 
     /////////////////////////////
     // 윈도우 창 중앙 정렬 계산
-    int monitorWidth = 2560;
-    int monitorHeight = 1440;
+    int monitorWidth = 1920;
+    int monitorHeight = 1080;
 
     int winWidth = 1280;
-    int winHeight = 960;
+    int winHeight = 720;
 
     int initWinPosx = (monitorWidth - winWidth) / 2;
     int initWinPosy = (monitorHeight - winHeight) / 2;
@@ -338,8 +557,15 @@ int WINAPI wWinMain(
                                     // nCmdShow 는 창의 초기 표시 방법을 나타냄.
 
     // 왜 S_OK가 넘어오는데 걸리지않고 넘어가는가? 반대로 적용되는 것처럼 보임.
-    if (InitializeD3D11(hwnd))     // Direct3D11 초기화 실행
-        return - 1;     
+    // S_OK	    0x0	성공.         0 false
+    // S_FALSE	0x1	성공.         1 true  라서?
+    // 
+    // 메서드가 다른 성공 코드를 반환할 수 있으므로 항상 SUCCEEDED 또는 FAILED 매크로로 오류를 테스트하는게 좋다.
+    // FAILED(InitializeD3D11(hwnd))
+    // SUCCEEDED(InitializeD3D11(hwnd))
+
+    if (FAILED(InitializeD3D11(hwnd)))     // Direct3D11 초기화 실행
+        return E_FAIL;     
 
     MSG msg = {};                   // 윈도우 메시지를 저장하는 구조체 (윈도우 메시지 루프에서 메시지를 받아서 처리하는데 사용)
 
@@ -367,7 +593,6 @@ int WINAPI wWinMain(
     }
 
 
-    Cleanup();      // D3D11에서 사용한 리소스 해제(GPU 리소스 정리 메모리 누수 방지)
 
     return 0;
 }
