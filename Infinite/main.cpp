@@ -60,8 +60,13 @@ HRESULT InitializeD3D11(HWND _hwnd)
     // 버퍼 사이즈 지정
     // 현재는 Clear로 지워주고만 있어서 Width와 Height 값을 수정해줘도 확인이 불가능한듯하다.
     // 아마 실제로 Draw하는 일이 생기면 확인가능 할듯함.
-    swapChainDesc.BufferDesc.Width  = 1280;      // 해상도 너비
-    swapChainDesc.BufferDesc.Height = 360;      // 해상도 높이
+    // viewport에 그려진(매핑된) 화면 기반으로 잘라올 영역을 정함.
+    // 이후 window 비율에 맞게 늘리거나 줄임. -> 줄이지는 않는걸로 보임.
+    
+    // 너비를 0으로 지정하면 런타임은 출력 창에서 너비를 가져와 할당.
+    // 높이를 0으로 지정하면 런타임은 출력 창에서 높이를 가져와 할당.
+    swapChainDesc.BufferDesc.Width  = 0;      // 해상도 너비
+    swapChainDesc.BufferDesc.Height = 0;      // 해상도 높이
 
     // 주사율 설정
     swapChainDesc.BufferDesc.RefreshRate.Numerator      = 60;    // 새로고침 빈도
@@ -174,6 +179,8 @@ HRESULT InitializeD3D11(HWND _hwnd)
         FLOAT MaxDepth;
     } D3D11_VIEWPORT;*/
 
+    // NDC->viewport 이기 때문에
+    // 계산된 Pixel이 viewport에 먼저 그려진다. 이후 backbuffer(현재는 swapchain)
     D3D11_VIEWPORT _viewport;
     _viewport.TopLeftX = 0;         // 윈도우 창 해상도 기준   
     _viewport.TopLeftY = 0;         // 윈도우 창 해상도 기준
@@ -293,9 +300,9 @@ HRESULT InitializeD3D11(HWND _hwnd)
 	pVertexLayout = nullptr;
 
     vertex_t vertices[3] = {
-        XMFLOAT3(0.f, 1.f, 0.0f),
-        XMFLOAT3(1.f, -1.f, 0.0f),
-        XMFLOAT3(-1.f, -1.f, 0.0f)
+        XMFLOAT3(0.f, 0.5f, 0.0f),
+        XMFLOAT3(0.5f, -0.5f, 0.0f),
+        XMFLOAT3(-0.5f, -0.5f, 0.0f)
     };
 
 
@@ -362,7 +369,7 @@ HRESULT InitializeD3D11(HWND _hwnd)
 
 
     // 삼각형 그리는 방법 설정
-    _deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    _deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 
     return hr;
 
