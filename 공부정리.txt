@@ -1,0 +1,52 @@
+
+
+이후 하고싶은거 :
+GS로 와이어프레임 만들기
+Tessellation 넣어서 부드러운 곡면 만들어 보기 -> 3D 넘어간 뒤 하는게 좋아보임,  테셀레이션 포럼 PDF 참고
+
+
+
+
+
+
+
+
+
+
+
+window와 viewport의 차이
+https://colinch4.github.io/2021-06-28/window%EC%99%80-viewport/
+https://m.blog.naver.com/onnon0225/60053925135
+
+이후 보면 좋을 참고 자료
+https://pub-repository.tistory.com/m/97
+
+스왑체인 추가설명
+https://pub-repository.tistory.com/102
+
+삼각형 그린 전체 코드 및 설명 (그래픽스 파이프라인 및 각 스테이지별 설명이 잘 되어있음)
+https://redbindy.github.io/%EC%BB%B4%ED%93%A8%ED%84%B0%EA%B3%B5%ED%95%99/2024/03/29/D3D11_DrawTriangle.html
+
+렌더링 파이프라인 
+https://rito15.github.io/posts/rendering-pipeline/
+
+
+인덱스 버퍼 사용시 참고 (삼각형그릴때 봤던 사이트, 두번째 버전 확인)
+https://redbindy.github.io/%EC%BB%B4%ED%93%A8%ED%84%B0%EA%B3%B5%ED%95%99/2024/03/29/D3D11_DrawTriangle.html
+
+
+NVIDIA에서 제공해주는 게임 기술(기본기 다진 이후에 배우면 좋을듯)
+https://developer.nvidia.com/industries/game-development#demos
+
+NVIDIA Graphics SDK 11 Available, Direct3D 11 only
+https://www.geeks3d.com/20110406/nvidia-graphics-sdk-11-available-direct3d-11-only/
+
+geeks3d(3D 그래픽스 기술소식과 그래픽카드 리뷰 등)
+https://www.geeks3d.com/
+
+2015 테셀레이션 포럼
+https://graphics.stanford.edu/~niessner/niessner2015survey.html 
+
+테셀레이션
+https://filmicworlds.com/blog/adaptive-compute-tessellation/
+
