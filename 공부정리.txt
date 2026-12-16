@@ -7,7 +7,8 @@ Tessellation 넣어서 부드러운 곡면 만들어 보기 -> 3D 넘어간 뒤 
 
 
 
-
+현재 메인 참고 사이트 :
+https://redbindy.github.io/%EC%BB%B4%ED%93%A8%ED%84%B0%EA%B3%B5%ED%95%99/2024/05/12/D3D11_CubeRotationAndOrbit.html
 
 
 
@@ -60,8 +61,8 @@ https://m.blog.naver.com/gjcka1234/220755633714
 D3D9 10 에서 D3D11 넘어오면서 바뀐 DX11 수학함수 정리
 https://m.blog.naver.com/websearch/221387192583
 
-
-
+공부할때 참고하면 좋은 사이트
+https://blog.naver.com/sorkelf/40168476898
 
 
 
