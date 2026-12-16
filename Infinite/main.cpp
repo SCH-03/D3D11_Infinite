@@ -1,8 +1,10 @@
 // 초기화 https://pub-repository.tistory.com/m/96
+
 #include <d3d11.h>
 #include <dxgi.h>
 #include <d3dcompiler.h>	// HLSL
 #include <directxmath.h>	
+
 #include <wrl.h>		    //윈도우 런타임 C++ 템플릿 라이브러리
 
 
@@ -11,6 +13,11 @@
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "d3dcompiler.lib")
+
+#define PI 3.141592653589
+
+
+
 
 using namespace DirectX;
 using namespace Microsoft::WRL;
@@ -42,13 +49,30 @@ ComPtr<ID3D11Texture2D> backBuffer = nullptr;
 typedef struct
 {
     XMFLOAT3 pos;   // x, y, z
+    XMFLOAT4 color; // r, g, b, a
 } vertex_t;
 
+typedef struct
+{
+    XMMATRIX worldMatrix;
+    XMMATRIX viewMatrix;
+    XMMATRIX projectionMatrix;
 
-static ID3D11VertexShader* spVertexShader;
-static ID3D11PixelShader* spPixelShader;
-static ID3D11Buffer* spVertexBuffer;
+    XMMATRIX transform; // 정점 변환용 행렬
+    //XMMATRIX scale;
+} constant_buffer_t;
 
+// 셰이더 저장 객체
+static ID3D11VertexShader* _vertexShader;
+static ID3D11PixelShader* _pixelShader;
+
+
+// 버퍼 저장 객체
+static ID3D11Buffer* _vertexBuffer;
+static ID3D11Buffer* _indexBuffer;
+static ID3D11Buffer* _constantBuffer;
+
+static constant_buffer_t s_constantBuffer;
 
 HRESULT InitializeD3D11(HWND _hwnd)
 {
@@ -224,7 +248,7 @@ HRESULT InitializeD3D11(HWND _hwnd)
         pVertexShaderBlob->GetBufferPointer(),      // 컴파일된 셰이더 데이터 포인터
         pVertexShaderBlob->GetBufferSize(),         // 셰이더 데이터 길이
         nullptr,                                    // 셰이더 동적링크 관련 인터페이스 포인터
-        &spVertexShader                             // 정점 셰이더 인터페이스를 받을 주소
+        &_vertexShader                             // 정점 셰이더 인터페이스를 받을 주소
     );
     assert(SUCCEEDED(hr));
 
@@ -247,26 +271,34 @@ HRESULT InitializeD3D11(HWND _hwnd)
         pPixelShaderBlob->GetBufferPointer(),
         pPixelShaderBlob->GetBufferSize(),
         nullptr,
-        &spPixelShader
+        &_pixelShader
     );
     assert(SUCCEEDED(hr));
 
 
     // GPU에게 정점의 정보를 알려주기 위한 구조체 초기화
-    D3D11_INPUT_ELEMENT_DESC vertexLayoutDesc;
+    D3D11_INPUT_ELEMENT_DESC vertexLayoutDescForPos;
+    vertexLayoutDescForPos.SemanticName = "POSITION";                     // 데이터 용도
+    vertexLayoutDescForPos.SemanticIndex = 0;                             // 용도가 겹칠경우 사용할 색인 번호
+    vertexLayoutDescForPos.Format = DXGI_FORMAT_R32G32B32_FLOAT;          // 데이터 용도 , 스왑체인의 포맷가 다르면?
+    vertexLayoutDescForPos.InputSlot = 0;                                 // 버퍼의 슬롯 번호
+    vertexLayoutDescForPos.AlignedByteOffset = 0;                         // 구조체에서 요소의 시작 위치 (바이트 단위)
+    vertexLayoutDescForPos.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;  // 입력 데이터 분류법
+    vertexLayoutDescForPos.InstanceDataStepRate = 0;                      // 인스턴싱에 사용할 배수
 
-    vertexLayoutDesc.SemanticName = "POSITION";                     // 데이터 용도
-    vertexLayoutDesc.SemanticIndex = 0;                             // 용도가 겹칠경우 사용할 색인 번호
-    vertexLayoutDesc.Format = DXGI_FORMAT_R32G32B32_FLOAT;          // 데이터 용도 , 스왑체인의 포맷가 다르면?
-    vertexLayoutDesc.InputSlot = 0;                                 // 버퍼의 슬롯 번호
-    vertexLayoutDesc.AlignedByteOffset = 0;                         // 구조체에서 요소의 시작 위치 (바이트 단위)
-    vertexLayoutDesc.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;  // 입력 데이터 분류법
-    vertexLayoutDesc.InstanceDataStepRate = 0;                      // 인스턴싱에 사용할 배수
-
+    D3D11_INPUT_ELEMENT_DESC vertexLayoutDescForColor;
+    vertexLayoutDescForColor.SemanticName = "COLOR";                     
+    vertexLayoutDescForColor.SemanticIndex = 0;                          
+    vertexLayoutDescForColor.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;       
+    vertexLayoutDescForColor.InputSlot = 0;                              
+    vertexLayoutDescForColor.AlignedByteOffset = 12;     // color 데이터 앞에있는 pos 데이터 크기                      
+    vertexLayoutDescForColor.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+    vertexLayoutDescForColor.InstanceDataStepRate = 0;                   
 
     // 파이프라인에 전송할 레이아웃 배열
     D3D11_INPUT_ELEMENT_DESC layoutArr[] = {
-        vertexLayoutDesc
+        vertexLayoutDescForPos,
+        vertexLayoutDescForColor
     };
 
     // 파이프라인에서 사용할 레이아웃 생성
@@ -275,6 +307,9 @@ HRESULT InitializeD3D11(HWND _hwnd)
     셰이더 서명(shader signature)에서 입력 레이아웃 개체를 만들면 입력 레이아웃 개체를 동일한 입력 서명(의미 체계 포함)이 있는 다른 셰이더와 함께 다시 사용할 수 있습니다.
     이렇게 하면 동일한 입력을 사용하는 많은 셰이더로 작업할 때 입력 레이아웃 개체 만들기가 간소화됩니다.
     */
+    // pos, color 일떄 CreateInputLayout 실패
+    // float4 pos : POSITIONT; POSITIONT로 셰이더에서 구조체의 시멘틱이 잘못되었었음
+    // 셰이더 구조체의 시멘틱이 잘못되도 Layout 생성이 실패할 수 있다.
     ID3D11InputLayout* pVertexLayout = nullptr;
     hr = _device->CreateInputLayout(
         layoutArr,                                  // 레이아웃 배열
@@ -299,10 +334,71 @@ HRESULT InitializeD3D11(HWND _hwnd)
 	pVertexLayout->Release();
 	pVertexLayout = nullptr;
 
-    vertex_t vertices[3] = {
-        XMFLOAT3(0.f, 0.5f, 0.0f),
-        XMFLOAT3(0.5f, -0.5f, 0.0f),
-        XMFLOAT3(-0.5f, -0.5f, 0.0f)
+    vertex_t vertices[] = {
+
+        // 앞면
+       
+        // 왼손좌표계 기준 시계방향으로 감기는 정점 구성임에도 컬링되고있음.
+        // 정점 3개를 Draw했을때는 오른쪽 위 앞면이 회전되어 뒷면이 됐을때 컬링 되는데
+        // 정점 6개를 Draw했을때는 컬링되지않고 뒷면이라도 그려지고 있음.
+        // 데이터 겹침으로 6개의 정점 데이터가 아닌 5개의 정점데이터로 삼각형 2개를 그리고있음.
+        // D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP이었어서 그랬다.
+        // STRIP 방식은 4번째 정점부터 이전 정점 데이터(v1, v2)를 재활용하여 삼각형을 그린다.
+        // 컬링됐던 이유는 v5일때 v5->v4->v3순으로 삼각형을 그려서 뒷면으로 판단된걸로 보인다.
+        { { -1.f, 1.f, -1.f }, { 0.f, 1.f, 0.f, 1.f} },     // 앞 왼쪽 위
+        { { 1.f, -1.f, -1.f }, { 1.f, 0.f, 0.f, 1.f} },     // 앞 오른쪽 아래
+        { { -1.f, -1.f, -1.f }, { 0.f, 0.f, 1.f, 1.f} },    // 앞 왼쪽 아래
+
+        { { -1.f, 1.f, -1.f }, { 0.f, 1.f, 0.f, 1.f} },     // 앞 왼쪽 위
+        { { 1.f, 1.f, -1.f }, { 0.f, 0.f, 0.f, 1.f} },      // 앞 오른쪽 위
+        { { 1.f, -1.f, -1.f }, { 1.f, 0.f, 0.f, 1.f} },     // 앞 오른쪽 아래
+
+       
+        // 뒷면
+        { { 1.f, 1.f, 1.f }, { 1.f, 1.f, 0.f, 1.f} },       // 뒤 오른쪽 위
+        { { -1.f, 1.f, 1.f }, { 0.f, 1.f, 1.f, 1.f} },      // 뒤 왼쪽 위
+        { { 1.f, -1.f, 1.f }, { 1.f, 0.f, 1.f, 1.f} },      // 뒤 오른쪽 아래
+
+        { { -1.f, 1.f, 1.f }, { 0.f, 1.f, 1.f, 1.f} },      // 뒤 왼쪽 위
+        { { -1.f, -1.f, 1.f }, { 1.f, 1.f, 1.f, 1.f} },     // 뒤 왼쪽 아래
+        { { 1.f, -1.f, 1.f }, { 1.f, 0.f, 1.f, 1.f} },      // 뒤 오른쪽 아래
+
+        // 윗면
+        { { 1.f, 1.f, -1.f }, { 0.f, 0.f, 0.f, 1.f} },      // 앞 오른쪽 위
+        { { -1.f, 1.f, -1.f }, { 0.f, 1.f, 0.f, 1.f} },     // 앞 왼쪽 위
+        { { 1.f, 1.f, 1.f }, { 1.f, 1.f, 0.f, 1.f} },       // 뒤 오른쪽 위
+
+        { { 1.f, 1.f, 1.f }, { 1.f, 1.f, 0.f, 1.f} },       // 뒤 오른쪽 위
+        { { -1.f, 1.f, -1.f }, { 0.f, 1.f, 0.f, 1.f} },     // 앞 왼쪽 위
+        { { -1.f, 1.f, 1.f }, { 0.f, 1.f, 1.f, 1.f} },      // 뒤 왼쪽 위
+
+        // 아랫면
+        { { 1.f, -1.f, -1.f }, { 1.f, 0.f, 0.f, 1.f} },     // 앞 오른쪽 아래
+        { { 1.f, -1.f, 1.f }, { 1.f, 0.f, 1.f, 1.f} },      // 뒤 오른쪽 아래
+        { { -1.f, -1.f, -1.f }, { 0.f, 0.f, 1.f, 1.f} },    // 앞 왼쪽 아래
+
+        { { 1.f, -1.f, 1.f }, { 1.f, 0.f, 1.f, 1.f} },      // 뒤 오른쪽 아래
+        { { -1.f, -1.f, 1.f }, { 1.f, 1.f, 1.f, 1.f} },     // 뒤 왼쪽 아래
+        { { -1.f, -1.f, -1.f }, { 0.f, 0.f, 1.f, 1.f} },    // 앞 왼쪽 아래
+
+        // 오른쪽
+        { { 1.f, 1.f, -1.f }, { 0.f, 0.f, 0.f, 1.f} },      // 앞 오른쪽 위
+        { { 1.f, 1.f, 1.f }, { 1.f, 1.f, 0.f, 1.f} },       // 뒤 오른쪽 위
+        { { 1.f, -1.f, -1.f }, { 1.f, 0.f, 0.f, 1.f} },     // 앞 오른쪽 아래
+
+        { { 1.f, 1.f, 1.f }, { 1.f, 1.f, 0.f, 1.f} },       // 뒤 오른쪽 위
+        { { 1.f, -1.f, 1.f }, { 1.f, 0.f, 1.f, 1.f} },      // 뒤 오른쪽 아래
+        { { 1.f, -1.f, -1.f }, { 1.f, 0.f, 0.f, 1.f} },     // 앞 오른쪽 아래
+
+        // 왼쪽
+        { { -1.f, 1.f, -1.f }, { 0.f, 1.f, 0.f, 1.f} },     // 앞 왼쪽 위
+        { { -1.f, -1.f, -1.f }, { 0.f, 0.f, 1.f, 1.f} },    // 앞 왼쪽 아래
+        { { -1.f, 1.f, 1.f }, { 0.f, 1.f, 1.f, 1.f} },      // 뒤 왼쪽 위
+
+        { { -1.f, 1.f, 1.f }, { 0.f, 1.f, 1.f, 1.f} },      // 뒤 왼쪽 위
+        { { -1.f, -1.f, -1.f }, { 0.f, 0.f, 1.f, 1.f} },    // 앞 왼쪽 아래
+        { { -1.f, -1.f, 1.f }, { 1.f, 1.f, 1.f, 1.f} }      // 뒤 왼쪽 아래
+
     };
 
 
@@ -315,7 +411,9 @@ HRESULT InitializeD3D11(HWND _hwnd)
         D3D11_USAGE_STAGING = 3             GPU에서 CPU로의 데이터 전송(복사)을 지원하는 리소스.
     };
     */
-    /*typedef enum D3D11_BIND_FLAG {
+
+    /*
+    typedef enum D3D11_BIND_FLAG {
         D3D11_BIND_VERTEX_BUFFER = 0x1L,
         D3D11_BIND_INDEX_BUFFER = 0x2L,
         D3D11_BIND_CONSTANT_BUFFER = 0x4L,
@@ -326,7 +424,8 @@ HRESULT InitializeD3D11(HWND _hwnd)
         D3D11_BIND_UNORDERED_ACCESS = 0x80L,
         D3D11_BIND_DECODER = 0x200L,
         D3D11_BIND_VIDEO_ENCODER = 0x400L
-    };*/
+    };
+    */
     D3D11_BUFFER_DESC bufferDesc;
     bufferDesc.ByteWidth = sizeof(vertices);            // 버퍼 크기
     bufferDesc.Usage = D3D11_USAGE_DEFAULT;             // 버퍼 용도
@@ -350,7 +449,7 @@ HRESULT InitializeD3D11(HWND _hwnd)
     hr = _device->CreateBuffer(
         &bufferDesc,            // 버퍼 정보 구조체 포인터
         &vertexSubresource,     // 정점 서브리소스 포인터
-        &spVertexBuffer         // 만들어진 버퍼 리소스 포인터를 받을 주소
+        &_vertexBuffer         // 만들어진 버퍼 리소스 포인터를 받을 주소
     );
     assert(SUCCEEDED(hr));
 
@@ -362,14 +461,137 @@ HRESULT InitializeD3D11(HWND _hwnd)
     _deviceContext->IASetVertexBuffers(
         0,                  // 슬롯번호
         1,                  // 버퍼의 개수
-        &spVertexBuffer,    // 정점 버퍼
+        &_vertexBuffer,     // 정점 버퍼
         &stride,            // 폭
         &offset             // 시작점
     );
 
 
     // 삼각형 그리는 방법 설정
-    _deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+    _deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+    /////////////////////////
+    // 인덱스 버퍼 들어갈 곳
+
+    /////////////////////////
+
+
+    /////////////////////////
+    // 상수 버퍼 생성 및 초기화
+    // XMMatrixIdentity() : 단위행렬 반환
+    s_constantBuffer.transform = XMMatrixIdentity();
+    //s_constantBuffer.scale = XMMatrixIdentity();
+
+
+
+
+    // 월드 변환 행렬
+    s_constantBuffer.worldMatrix = XMMatrixIdentity();
+
+    //s_constantBuffer.worldMatrix = XMMatrixTranspose(s_constantBuffer.worldMatrix);
+
+    // 뷰 변환 행렬
+    XMVECTOR eyePosiiton = XMVectorSet(0.0f, 0.5f, -20.0f, 0.0f);        // 카메라 위치
+    XMVECTOR focusPosition = XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f);       // 바라보는 곳
+    XMVECTOR upDirection = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);         // 상방(up) 벡터               
+
+
+    s_constantBuffer.viewMatrix = XMMatrixLookAtLH(
+        eyePosiiton,
+        focusPosition,
+        upDirection
+    );
+
+    s_constantBuffer.viewMatrix = XMMatrixTranspose(s_constantBuffer.viewMatrix);
+
+    // 원근 투영 변환행렬 초기화
+    /*
+    XMMATRIX XM_CALLCONV XMMatrixPerspectiveFovLH(
+        [in] float FovAngleY,       세로각 필드 각도(라디안)
+        [in] float AspectRatio,     뷰공간 X:Y의 가로세로 비율 / 화면비 종횡비
+        [in] float NearZ,           근평면
+        [in] float FarZ             원평면
+    ) noexcept;
+    */
+    s_constantBuffer.projectionMatrix = XMMatrixPerspectiveFovLH(
+        0.785f,
+        1.3f,
+        10,
+        1000
+    );
+
+    s_constantBuffer.projectionMatrix = XMMatrixTranspose(s_constantBuffer.projectionMatrix);
+
+
+
+
+
+
+    // 상수 버퍼에 대한 정보 구조체 초기화
+    // D3D11_BUFFER_DESC.MiscFalgs
+    // D3D11_BUFFER_DESC의 
+    /*typedef enum D3D11_RESOURCE_MISC_FLAG {
+        D3D11_RESOURCE_MISC_GENERATE_MIPS = 0x1L,               텍스처 리소스에서 ID3D11DeviceContext::GenerateMips 를 사용하여 MIP 맵 생성을 사용하도록 설정
+        D3D11_RESOURCE_MISC_SHARED = 0x2L,                      둘 이상의 Direct3D 디바이스 간에 리소스 데이터 공유를 사용하도록 설정
+        D3D11_RESOURCE_MISC_TEXTURECUBE = 0x4L,
+        D3D11_RESOURCE_MISC_DRAWINDIRECT_ARGS = 0x10L,
+        D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS = 0x20L,
+        D3D11_RESOURCE_MISC_BUFFER_STRUCTURED = 0x40L,
+        D3D11_RESOURCE_MISC_RESOURCE_CLAMP = 0x80L,
+        D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX = 0x100L,
+        D3D11_RESOURCE_MISC_GDI_COMPATIBLE = 0x200L,
+        D3D11_RESOURCE_MISC_SHARED_NTHANDLE = 0x800L,
+        D3D11_RESOURCE_MISC_RESTRICTED_CONTENT = 0x1000L,
+        D3D11_RESOURCE_MISC_RESTRICT_SHARED_RESOURCE = 0x2000L,
+        D3D11_RESOURCE_MISC_RESTRICT_SHARED_RESOURCE_DRIVER = 0x4000L,
+        D3D11_RESOURCE_MISC_GUARDED = 0x8000L,
+        D3D11_RESOURCE_MISC_TILE_POOL = 0x20000L,
+        D3D11_RESOURCE_MISC_TILED = 0x40000L,
+        D3D11_RESOURCE_MISC_HW_PROTECTED = 0x80000L,
+        D3D11_RESOURCE_MISC_SHARED_DISPLAYABLE,
+        D3D11_RESOURCE_MISC_SHARED_EXCLUSIVE_WRITER,
+        D3D11_RESOURCE_MISC_NO_SHADER_ACCESS
+    };*/
+    // 
+    // 
+    //////////////////////////////
+    D3D11_BUFFER_DESC constantBufferDesc;
+    constantBufferDesc.ByteWidth = sizeof(constant_buffer_t); //sizeof(s_constantBuffer);
+    constantBufferDesc.Usage = D3D11_USAGE_DEFAULT;                                 // GPU에서 읽기/쓰기 가능 GPU가 읽기만 하는현 상황에서는 IMMUTABLE을 사용해도 된다. 대신 CPU가 ACCESS하지 못함.
+    constantBufferDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;                      // 상수 버퍼로 사용
+    constantBufferDesc.CPUAccessFlags = 0;                                          // D3D11_CPU_ACCESS_WRITE, D3D11_CPU_ACCESS_READ 
+    constantBufferDesc.MiscFlags = 0;           
+    constantBufferDesc.StructureByteStride = sizeof(constant_buffer_t);             // 각 요소별 바이트 크기
+
+    D3D11_SUBRESOURCE_DATA constantBufferSubresourceData;
+    constantBufferSubresourceData.pSysMem = &s_constantBuffer;                      // 전송할 데이터 포인터
+    constantBufferSubresourceData.SysMemPitch = 0;                                  // 텍스처의 한줄 시작부터 다음 줄 까지의 거리(바이트) / 2D 3D 텍스처 데이터에만 사용 
+    constantBufferSubresourceData.SysMemSlicePitch = 0;                             // 깊이 수준의 시작부터 다음 수준까지의 거리(바이트) / 3D 텍스처 데이터에만 사용
+
+    // 상수 버퍼 생성
+    hr = _device->CreateBuffer(
+        &constantBufferDesc,
+        &constantBufferSubresourceData,
+        &_constantBuffer
+    );
+
+
+
+    // 정점 셰이더에 설정
+    _deviceContext->VSSetConstantBuffers(
+        0,
+        1,
+        &_constantBuffer
+    );
+
+    // 픽셀 셰이더에 설정
+    _deviceContext->PSSetConstantBuffers(
+        0,
+        1,
+        &_constantBuffer
+    );
+
+    /////////////////////////
 
     return hr;
 
@@ -394,19 +616,68 @@ void Render()
     // 셰이더 설정
     // 꼭짓점 셰이더를 디바이스로 설정.
     _deviceContext->VSSetShader(
-        spVertexShader,     // 설정할 정점 셰이더 NULL을 전달하면 VS 파이프라인 단계가 비활성화됨.
+        _vertexShader,     // 설정할 정점 셰이더 NULL을 전달하면 VS 파이프라인 단계가 비활성화됨.
         nullptr,            // HLSL 클래스를 캡슐화하는 인터페이스 포인터 배열
         0                   // 배열 길이
     );
 
     _deviceContext->PSSetShader(
-        spPixelShader,
+        _pixelShader,
         nullptr,
         0
     );
 
+
+
+
+    // 상수 버퍼 값 업데이트
+    // 변환 가중치 계산 
+
+    // 회전
+    s_constantBuffer.transform *= XMMatrixRotationY(PI / 360);
+    s_constantBuffer.transform *= XMMatrixRotationX(PI / 360);
+
+    //s_constantBuffer.scale *= XMMatrixScaling(1.0f, 1.0f, 1.0f);
+
+     // GPU에서는 열 벡터 기준을 계산하기 때문에 DX 함수로 만든 행 벡터 기준 행렬을 전치 시켜 열벡터 기준 행렬로 만든 후 전송.
+    XMMATRIX trTransform = XMMatrixTranspose(s_constantBuffer.transform);
+    //XMMATRIX trScale = XMMatrixTranspose(s_constantBuffer.scale);
+
+
+
+   
+    // UpdateSubresource
+    // 셰이더 상수 버퍼의 경우 pDstBox 를 NULL로 설정합니다. 이 메서드를 사용하여 셰이더 상수 버퍼를 "부분적으로 업데이트할 수 없습니다".
+    /*
+    void UpdateSubresource(
+        [in]           ID3D11Resource * pDstResource,            대상 리소스에 대한 포인터
+        [in]           UINT            DstSubresource,           대상 하위 리소스를 식별하는 인덱스 - 잘 모르겠음
+        [in, optional] const D3D11_BOX * pDstBox,                리소스 데이터를 복사할 대상 하위 리소스의 부분을 정의하는 상자에 대한 포인터.   - 잘 모르겠음
+        [in]           const void* pSrcData,                     메모리의 원본 데이터에 대한 포인터
+        [in]           UINT            SrcRowPitch,              원본 데이터의 한 행 크기
+        [in]           UINT            SrcDepthPitch             원본 데이터의 깊이 조각 1개 크기
+    );
+
+    UpdateSubresource가 반환되면 메서드가 원래 콘텐츠를 이미 복사/스냅했기 때문에 애플리케이션은 pSrcData가 가리키는 데이터를 자유롭게 변경하거나 해제할 수 있습니다.
+    */
+    // 상수버퍼를 업데이트 하는 방법에는 UpdateSubresource와 Map/UnMap 이 있다.
+    //
+    _deviceContext->UpdateSubresource(
+        _constantBuffer,
+        0,                  
+        nullptr,            // 셰이더 상수버퍼인 경우 nullptr로 
+        &s_constantBuffer,
+        0,
+        0
+    );
+
+
+   /*
+   그리기 호출에 대한 꼭짓점 데이터는 일반적으로 파이프라인에 바인딩된 꼭짓점 버퍼에서 가져옵니다.
+    파이프라인에 바인딩된 꼭짓점 버퍼가 없더라도 SV_VertexID 시스템 값 의미 체계를 사용하여 런타임이 처리 중인 현재 꼭짓점을 확인하여 꼭짓점 셰이더에서 고유한 꼭짓점 데이터를 생성할 수 있습니다.
+   */ 
     _deviceContext->Draw(
-        3,                      // 그릴 정점 개수
+        36,                      // 그릴 정점 개수
         0                       // 시작 오프셋
     );
 
@@ -441,13 +712,19 @@ void Render()
 // 객체 해제 함수
 void Cleanup()                                         
 {
+    // D3D 기본 렌더링 객체 (렌더 타겟, 스왑체인, 장치 문맥, 장치)
     if (_renderTargetView) _renderTargetView->Release();          // 렌더 타겟 뷰 해제
     if (_swapChain) _swapChain->Release();                        // swap chain 해제
     if (_deviceContext) _deviceContext->Release();                // GPU 컨텍스트 해제
     if (_device) _device->Release();                              // GPU 장치 해제
-    if (spVertexBuffer) spVertexBuffer->Release();
-    if (spVertexShader) spVertexShader->Release();
-    if (spPixelShader) spPixelShader->Release();
+
+    // 버퍼
+    if (_vertexBuffer) _vertexBuffer->Release();                  // 정점 버퍼 해제
+    if (_constantBuffer) _constantBuffer->Release();              // 상수 버퍼 해제
+
+    // 셰이더
+    if (_vertexShader) _vertexShader->Release();                  // 정점 셰이더 해제
+    if (_pixelShader) _pixelShader->Release();                    // 픽셀 셰이더 해제
 }
 
 

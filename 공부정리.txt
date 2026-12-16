@@ -50,3 +50,20 @@ https://graphics.stanford.edu/~niessner/niessner2015survey.html
 테셀레이션
 https://filmicworlds.com/blog/adaptive-compute-tessellation/
 
+D3D11 웬만한 렌더링 튜토리얼 다있음.
+https://www.rastertek.com/tutdx11win10.html
+https://mawile.tistory.com/234
+
+D3D11_PRIMITIVE_TOPOLOGY
+https://m.blog.naver.com/gjcka1234/220755633714
+
+D3D9 10 에서 D3D11 넘어오면서 바뀐 DX11 수학함수 정리
+https://m.blog.naver.com/websearch/221387192583
+
+
+
+
+
+
+
+
