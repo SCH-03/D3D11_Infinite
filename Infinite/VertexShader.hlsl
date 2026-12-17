@@ -1,40 +1,48 @@
-// º¯È¯ Çà·Ä(¿ùµå, ºä, Åõ¿µ)
-// ÇÁ·¹ÀÓ¸¶´Ù µ¿½Ã¿¡ ¾÷µ¥ÀÌÆ®
-cbuffer MatrixBuffer
+// ë³€í™˜ í–‰ë ¬(ì›”ë“œ, ë·°, íˆ¬ì˜)
+// í”„ë ˆì„ë§ˆë‹¤ ë™ì‹œì— ì—…ë°ì´íŠ¸
+cbuffer ConstantBuffer : register(b0)
 {
-    matrix worldMatrix;         // ¿ùµå º¯È¯Çà·Ä         -> ¿ùµå°ø°£
-    matrix viewMatrix;          // ºä º¯È¯Çà·Ä           -> ºä°ø°£
-    matrix projectionMatrix;    // ¿ø±Ù Åõ¿µ º¯È¯Çà·Ä     -> Å¬¸³°ø°£
-                                // VS -> Tessellation -> GS -> Raster¿¡¼­ Á¤Á¡ÀÌ Å¬¸³°ø°£¿¡ ÀÖÀ½
-                                // VS ÀÌÀü¿¡ Á¤Á¡À» »ı¼º(GS) Topology ¼¼ºĞÈ­(Tessellation)¸¦ ÇÏÁö¾Ê°í w°ªÀÌ ¼­·Î ´Ù¸¥ Å¬¸³°ø°£À¸·Î ÀÌµ¿ÈÄ ÁøÇàÇÏ´Â ÀÌÀ¯´Â?
-                                // ½ÇÁ¦ Å¬¸³Àº Rasterizer¿¡¼­ ÄÃ¸µ ÀÌÈÄ¿¡ ÀÏ¾î³­´Ù.
-};
-
+    float4x4 worldMatrix;           
+    float4x4 viewMatrix;
+    float4x4 projectionMatrix;
+    
+    float4x4 transform;
+    //float4x4 scale;
+}
+  // ì›”ë“œ ë³€í™˜í–‰ë ¬         -> ì›”ë“œê³µê°„
+  // ë·° ë³€í™˜í–‰ë ¬           -> ë·°ê³µê°„
+  // ì›ê·¼ íˆ¬ì˜ ë³€í™˜í–‰ë ¬     -> í´ë¦½ê³µê°„
+  // VS -> Tessellation -> GS -> Rasterì—ì„œ ì •ì ì´ í´ë¦½ê³µê°„ì— ìˆìŒ
+  // VS ì´ì „ì— ì •ì ì„ ìƒì„±(GS) Topology ì„¸ë¶„í™”(Tessellation)ë¥¼ í•˜ì§€ì•Šê³  wê°’ì´ ì„œë¡œ ë‹¤ë¥¸ í´ë¦½ê³µê°„ìœ¼ë¡œ ì´ë™í›„ ì§„í–‰í•˜ëŠ” ì´ìœ ëŠ”?
+  // ì‹¤ì œ í´ë¦½ì€ Rasterizerì—ì„œ ì»¬ë§ ì´í›„ì— ì¼ì–´ë‚œë‹¤.
+  
 struct VSInput
 {
-    float4 position : POSITION;
+    float3 pos : POSITION;
     float4 color : COLOR;
 };
 
-struct PSInput
+struct VSOutput
 {
-    float4 position : SV_POSITION;
+    float4 pos : SV_POSITION;
     float4 color : COLOR;
 };
 
-
-PSInput VSmain(VSInput input)
+VSOutput VSmain(VSInput input)
 {
-    // ÇÈ¼¿ ¼ÎÀÌ´õÀÇ InputÀ¸·Î µé¾î°¥ ±¸Á¶Ã¼ »ı¼º
-    PSInput output;
+    VSOutput output;
+    //pos.x = pos.x + 1.0f;
+    //pos = mul(pos, scale);
+    float4 pos = float4(input.pos, 1.0f);
     
-    // ¿ùµå -> ºä -> Åõ¿µ º¯È¯À» °ÅÃÄ ·¡½ºÅÍ¶óÀÌÁ®·Î µé¾î°¡±â Àü¿¡ Å¬¸³ÀÌÀüÀÇ Å¬¸³°ø°£À¸·Î Á¤Á¡À» º¸³¿. 
-    output.position = mul(input.position, worldMatrix);
-    output.position = mul(input.position, viewMatrix);
-    output.position = mul(input.position, projectionMatrix);
+    pos = mul(pos, transform);
     
-    // µé¾î¿Â »ö»óÀ» ±×´ë·Î ³Ñ±è.
+    pos = mul(pos, worldMatrix);
+    pos = mul(pos, viewMatrix);
+    pos = mul(pos, projectionMatrix);
+    
+    output.pos = pos;
     output.color = input.color;
-    
-    return output;
+
+	  return output;
 }

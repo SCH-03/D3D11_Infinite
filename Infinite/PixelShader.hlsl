@@ -1,14 +1,23 @@
-// VS¿¡¼­ º¸³»ÁØ ±¸Á¶Ã¼ µ¥ÀÌÅÍ¸¦ ±×´ë·Î ¹ŞÀ» ¼ö ÀÖ°Ô °°Àº ±¸Á¶Ã¼ Á¤ÀÇ
-// ÀÌ¸§ÀÌ ´Ş¶óÁ®µµ µÇÁö¸¸ ÀÌÇØÇÏ±â ½±°Ô µ¿ÀÏÇÑ ÀÌ¸§À¸·Î Á¤ÀÇ
+cbuffer ConstantBuffer : register(b0)
+{
+    float4x4 worldMatrix;
+    float4x4 viewMatrix;
+    float4x4 projectionMatrix;
+    
+    float4x4 transform;
+    //float4x4 scale;
+}
+
 struct PSInput
 {
-    float4 position : SV_Position;
+    float4 pos : SV_POSITION;
     float4 color : COLOR;
 };
 
-
+// VSì—ì„œ ë³´ë‚´ì¤€ êµ¬ì¡°ì²´ ë°ì´í„°ë¥¼ ê·¸ëŒ€ë¡œ ë°›ì„ ìˆ˜ ìˆê²Œ ê°™ì€ êµ¬ì¡°ì²´ ì •ì˜
+// ì´ë¦„ì´ ë‹¬ë¼ì ¸ë„ ë˜ì§€ë§Œ ì´í•´í•˜ê¸° ì‰½ê²Œ ë™ì¼í•œ ì´ë¦„ìœ¼ë¡œ ì •ì˜
 float4 PSmain(PSInput input) : SV_TARGET
 {
-    // VS¿¡¼­ ¹ŞÀº »ö»óÀ» ±â¹İÀ¸·Î ·¡½ºÅÍ¶óÀÌÁ®¿¡ ÀÇÇØ º¸°£µÈ »ö»óÀ» ±×´ë·Î Ãâ·Â
+    // VSì—ì„œ ë°›ì€ ìƒ‰ìƒì„ ê¸°ë°˜ìœ¼ë¡œ ë˜ìŠ¤í„°ë¼ì´ì ¸ì— ì˜í•´ ë³´ê°„ëœ ìƒ‰ìƒì„ ê·¸ëŒ€ë¡œ ì¶œë ¥
     return input.color;
 }

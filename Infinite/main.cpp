@@ -1,123 +1,128 @@
-// ÃÊ±âÈ­ https://pub-repository.tistory.com/m/96
+// ì´ˆê¸°í™” https://pub-repository.tistory.com/m/96
+
 #include <d3d11.h>
 #include <dxgi.h>
 #include <d3dcompiler.h>	// HLSL
 #include <directxmath.h>	
-#include <wrl.h>		    //À©µµ¿ì ·±Å¸ÀÓ C++ ÅÛÇÃ¸´ ¶óÀÌºê·¯¸®
+
+#include <wrl.h>		    //ìœˆë„ìš° ëŸ°íƒ€ìž„ C++ í…œí”Œë¦¿ ë¼ì´ë¸ŒëŸ¬ë¦¬
 
 
-// ÀüÃ³¸® Áö½ÃÀÚ »ç¿ë #pragma comment
-// ¼Ò½ºÄÚµå ³»¿¡¼­ ¸í½ÃÀûÀ¸·Î Á¤ÀÇ¸¦ ÇÏ¿© ¶óÀÌºê·¯¸® ¸µÅ©¸¦ ½ÃÄÑÁÙ¼öÀÖÀ½.
+// ì „ì²˜ë¦¬ ì§€ì‹œìž ì‚¬ìš© #pragma comment
+// ì†ŒìŠ¤ì½”ë“œ ë‚´ì—ì„œ ëª…ì‹œì ìœ¼ë¡œ ì •ì˜ë¥¼ í•˜ì—¬ ë¼ì´ë¸ŒëŸ¬ë¦¬ ë§í¬ë¥¼ ì‹œì¼œì¤„ìˆ˜ìžˆìŒ.
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "d3dcompiler.lib")
+
+#define PI 3.141592653589
+
+
+
 
 using namespace DirectX;
 using namespace Microsoft::WRL;
 
 
 
-Microsoft::WRL::ComPtr<ID3D11Device> _device = nullptr;	// ÁÖ·Î ±â´É Áö¿ø ¹× Á¡°Ë, ÀÚ¿ø ÇÒ´ç¿¡ »ç¿ë
-ComPtr<ID3D11DeviceContext> _deviceContext = nullptr;	// ·»´õ¸µ ´ë»óÀ» ¼³Á¤ÇÏ°í ÇÊ¿äÇÑ ÀÚ¿øÀ» ·»´õ¸µ ÆÄÀÌÇÁ ¶óÀÎ¿¡ Ãß°¡ÇÏ¸ç, GPU°¡ ¼öÇàÇÒ ·»´õ¸µ ¸í·ÉµéÀ» Á¦¾îÇÒ ¶§ »ç¿ë.
+Microsoft::WRL::ComPtr<ID3D11Device> _device = nullptr;	// ì£¼ë¡œ ê¸°ëŠ¥ ì§€ì› ë° ì ê²€, ìžì› í• ë‹¹ì— ì‚¬ìš©
+ComPtr<ID3D11DeviceContext> _deviceContext = nullptr;	// ë Œë”ë§ ëŒ€ìƒì„ ì„¤ì •í•˜ê³  í•„ìš”í•œ ìžì›ì„ ë Œë”ë§ íŒŒì´í”„ ë¼ì¸ì— ì¶”ê°€í•˜ë©°, GPUê°€ ìˆ˜í–‰í•  ë Œë”ë§ ëª…ë ¹ë“¤ì„ ì œì–´í•  ë•Œ ì‚¬ìš©.
 
-// DXGI´Â DX11 µîÀÇ ±×·¡ÇÈ ¶óÀÌºê·¯¸®ÀÇ ±â´ÉµéÀÌ³ª ´Ù¸¥ ¾ÖÇÃ¸®ÄÉÀÌ¼Ç À¸·ÎºÎÅÍ ¿À´Â ±â´ÉÀ» ¹Þ¾Æ 
-// Ä¿³Î¸ðµå µå¶óÀÌ¹ö³ª ½Ã½ºÅÛ ÇÏµå¿þ¾î¿Í Åë½ÅÇÏ´Â ¿ªÇÒÀ» ÇÔ. https://learn.microsoft.com/ko-kr/windows/win32/direct3ddxgi/d3d10-graphics-programming-guide-dxgi
-// D3D11CreateDeviceAndSwapChain ÇÔ¼ö(d3d11.h) : https://learn.microsoft.com/ko-kr/windows/win32/api/d3d11/nf-d3d11-d3d11createdeviceandswapchain
+// DXGIëŠ” DX11 ë“±ì˜ ê·¸ëž˜í”½ ë¼ì´ë¸ŒëŸ¬ë¦¬ì˜ ê¸°ëŠ¥ë“¤ì´ë‚˜ ë‹¤ë¥¸ ì• í”Œë¦¬ì¼€ì´ì…˜ ìœ¼ë¡œë¶€í„° ì˜¤ëŠ” ê¸°ëŠ¥ì„ ë°›ì•„ 
+// ì»¤ë„ëª¨ë“œ ë“œë¼ì´ë²„ë‚˜ ì‹œìŠ¤í…œ í•˜ë“œì›¨ì–´ì™€ í†µì‹ í•˜ëŠ” ì—­í• ì„ í•¨. https://learn.microsoft.com/ko-kr/windows/win32/direct3ddxgi/d3d10-graphics-programming-guide-dxgi
+// D3D11CreateDeviceAndSwapChain í•¨ìˆ˜(d3d11.h) : https://learn.microsoft.com/ko-kr/windows/win32/api/d3d11/nf-d3d11-d3d11createdeviceandswapchain
 ComPtr<IDXGISwapChain> _swapChain = nullptr;	
 
 
-// ·»´õÅ¸°Ù ºä
-// ½º¿ÒÃ¼ÀÎÀ¸·ÎºÎÅÍ ¹é¹öÆÛ¸¦ ¾ò¾î¼­ ÀÌ ¹é¹öÆÛ¸¦ º¸´Â ·»´õ Å¸°Ù ºä¸¦ ¸¸µé¾î »ç¿ë.
+// ë Œë”íƒ€ê²Ÿ ë·°
+// ìŠ¤ì™‘ì²´ì¸ìœ¼ë¡œë¶€í„° ë°±ë²„í¼ë¥¼ ì–»ì–´ì„œ ì´ ë°±ë²„í¼ë¥¼ ë³´ëŠ” ë Œë” íƒ€ê²Ÿ ë·°ë¥¼ ë§Œë“¤ì–´ ì‚¬ìš©.
 ComPtr<ID3D11RenderTargetView> _renderTargetView;
 
 
-// ¹é¹öÆÛ¸¦ ID3D11Texture2D·Î ¹Þ¾Æ¿À±â
+// ë°±ë²„í¼ë¥¼ ID3D11Texture2Dë¡œ ë°›ì•„ì˜¤ê¸°
 ComPtr<ID3D11Texture2D> backBuffer = nullptr;
 
 
-// »ï°¢ÇüÀ» ±×¸®±â À§ÇØ ÇÊ¿äÇÑ ÁØºñ¹°
-// Á¤Á¡ ±¸Á¶Ã¼
-// À§Ä¡ µî ´Ù¾çÇÑ µ¥ÀÌÅÍ°¡ Ãß°¡µÉ ¼ö ÀÖÀ½.
+
+
+// ì •ì  êµ¬ì¡°ì²´
+// ìœ„ì¹˜ ë“± ë‹¤ì–‘í•œ ë°ì´í„°ê°€ ì¶”ê°€ë  ìˆ˜ ìžˆìŒ.
 typedef struct
 {
     XMFLOAT3 pos;   // x, y, z
-    XMFLOAT4 col;   // r, g, b, a
+    XMFLOAT4 color; // r, g, b, a
 } vertex_t;
-
-// Á¤Á¡ ¼ÎÀÌ´õ, ÇÈ¼¿(ÇÁ·¡±×¸ÕÆ®) ¼ÎÀÌ´õ, Á¤Á¡ ¹öÆÛ(Á¤Á¡ ±¸Á¶Ã¼ÀÇ Á¤º¸)
-static ID3D11VertexShader* _vertexShader;
-static ID3D11PixelShader* _pixelShader;
-static ID3D11Buffer* _vertexBuffer;
-static ID3D11Buffer* _constantBuffer;
-
-XMMATRIX m_projectionMatrix;
-XMMATRIX m_worldMatrix;
-//XMMATRIX m_viewMatrix ´Â CameraClass·ÎºÎÅÍ ¹Þ¾Æ¿Ã ¿¹Á¤.
-
 
 typedef struct
 {
-    XMMATRIX world;
-    XMMATRIX view;
-    XMMATRIX projection;
-} constantBuffer;
+    XMMATRIX worldMatrix;
+    XMMATRIX viewMatrix;
+    XMMATRIX projectionMatrix;
+
+    XMMATRIX transform; // ì •ì  ë³€í™˜ìš© í–‰ë ¬
+    //XMMATRIX scale;
+} constant_buffer_t;
+
+// ì…°ì´ë” ì €ìž¥ ê°ì²´
+static ID3D11VertexShader* _vertexShader;
+static ID3D11PixelShader* _pixelShader;
 
 
-// Ä«¸Þ¶ó ±ÙÆò¸é ¿øÆò¸é
-const float SCREEN_DEPTH = 1000.0f;
-const float SCREEN_NEAR = 0.1f;
+// ë²„í¼ ì €ìž¥ ê°ì²´
+static ID3D11Buffer* _vertexBuffer;
+static ID3D11Buffer* _indexBuffer;
+static ID3D11Buffer* _constantBuffer;
 
-
+static constant_buffer_t s_constantBuffer;
 
 HRESULT InitializeD3D11(HWND _hwnd)
 {
-    // ½º¿ÒÃ¼ÀÎ ¼Ó¼º°ª ¼³Á¤
+    // ìŠ¤ì™‘ì²´ì¸ ì†ì„±ê°’ ì„¤ì •
     DXGI_SWAP_CHAIN_DESC swapChainDesc;
 
-    ZeroMemory(&swapChainDesc, sizeof(swapChainDesc));    // ZeroMemory : ¸Þ¸ð¸® ºí·°À» 0À¸·Î Ã¤¿ò.
+    ZeroMemory(&swapChainDesc, sizeof(swapChainDesc));    // ZeroMemory : ë©”ëª¨ë¦¬ ë¸”ëŸ­ì„ 0ìœ¼ë¡œ ì±„ì›€.
 
-    // ¹öÆÛ »çÀÌÁî ÁöÁ¤
-    // ÇöÀç´Â Clear·Î Áö¿öÁÖ°í¸¸ ÀÖ¾î¼­ Width¿Í Height °ªÀ» ¼öÁ¤ÇØÁàµµ È®ÀÎÀÌ ºÒ°¡´ÉÇÑµíÇÏ´Ù.
-    // ¾Æ¸¶ ½ÇÁ¦·Î DrawÇÏ´Â ÀÏÀÌ »ý±â¸é È®ÀÎ°¡´É ÇÒµíÇÔ.
-    // viewport¿¡ ±×·ÁÁø(¸ÅÇÎµÈ) È­¸é ±â¹ÝÀ¸·Î Àß¶ó¿Ã ¿µ¿ªÀ» Á¤ÇÔ.
-    // ÀÌÈÄ window ºñÀ²¿¡ ¸Â°Ô ´Ã¸®°Å³ª ÁÙÀÓ. -> ÁÙÀÌÁö´Â ¾Ê´Â°É·Î º¸ÀÓ.
+    // ë²„í¼ ì‚¬ì´ì¦ˆ ì§€ì •
+    // í˜„ìž¬ëŠ” Clearë¡œ ì§€ì›Œì£¼ê³ ë§Œ ìžˆì–´ì„œ Widthì™€ Height ê°’ì„ ìˆ˜ì •í•´ì¤˜ë„ í™•ì¸ì´ ë¶ˆê°€ëŠ¥í•œë“¯í•˜ë‹¤.
+    // ì•„ë§ˆ ì‹¤ì œë¡œ Drawí•˜ëŠ” ì¼ì´ ìƒê¸°ë©´ í™•ì¸ê°€ëŠ¥ í• ë“¯í•¨.
+    // viewportì— ê·¸ë ¤ì§„(ë§¤í•‘ëœ) í™”ë©´ ê¸°ë°˜ìœ¼ë¡œ ìž˜ë¼ì˜¬ ì˜ì—­ì„ ì •í•¨.
+    // ì´í›„ window ë¹„ìœ¨ì— ë§žê²Œ ëŠ˜ë¦¬ê±°ë‚˜ ì¤„ìž„. -> ì¤„ì´ì§€ëŠ” ì•ŠëŠ”ê±¸ë¡œ ë³´ìž„.
     
-    // ³Êºñ¸¦ 0À¸·Î ÁöÁ¤ÇÏ¸é ·±Å¸ÀÓÀº Ãâ·Â Ã¢¿¡¼­ ³Êºñ¸¦ °¡Á®¿Í ÇÒ´ç.
-    // ³ôÀÌ¸¦ 0À¸·Î ÁöÁ¤ÇÏ¸é ·±Å¸ÀÓÀº Ãâ·Â Ã¢¿¡¼­ ³ôÀÌ¸¦ °¡Á®¿Í ÇÒ´ç.
-    swapChainDesc.BufferDesc.Width  = 0;      // ÇØ»óµµ ³Êºñ
-    swapChainDesc.BufferDesc.Height = 0;      // ÇØ»óµµ ³ôÀÌ
+    // ë„ˆë¹„ë¥¼ 0ìœ¼ë¡œ ì§€ì •í•˜ë©´ ëŸ°íƒ€ìž„ì€ ì¶œë ¥ ì°½ì—ì„œ ë„ˆë¹„ë¥¼ ê°€ì ¸ì™€ í• ë‹¹.
+    // ë†’ì´ë¥¼ 0ìœ¼ë¡œ ì§€ì •í•˜ë©´ ëŸ°íƒ€ìž„ì€ ì¶œë ¥ ì°½ì—ì„œ ë†’ì´ë¥¼ ê°€ì ¸ì™€ í• ë‹¹.
+    swapChainDesc.BufferDesc.Width  = 0;      // í•´ìƒë„ ë„ˆë¹„
+    swapChainDesc.BufferDesc.Height = 0;      // í•´ìƒë„ ë†’ì´
 
-    // ÁÖ»çÀ² ¼³Á¤
-    swapChainDesc.BufferDesc.RefreshRate.Numerator      = 60;    // »õ·Î°íÄ§ ºóµµ
+    // ì£¼ì‚¬ìœ¨ ì„¤ì •
+    swapChainDesc.BufferDesc.RefreshRate.Numerator      = 60;    // ìƒˆë¡œê³ ì¹¨ ë¹ˆë„
     swapChainDesc.BufferDesc.RefreshRate.Denominator    = 1;   // 
 
-    // Æ÷¸Ë
-    // DXGI_FORMAT_R8G8B8A8_UNORM: °¢ »ö Ã¤³Î¿¡ ´ëÇØ 8ºñÆ® ¹× 8ºñÆ® ¾ËÆÄ¸¦ Áö¿øÇÏ´Â 4°³ ±¸¼º ¿ä¼ÒÀÇ 32ºñÆ® ºÎÈ£ ¾ø´Â Á¤±ÔÈ­µÈ Á¤¼ö Çü½Ä.
+    // í¬ë§·
+    // DXGI_FORMAT_R8G8B8A8_UNORM: ê° ìƒ‰ ì±„ë„ì— ëŒ€í•´ 8ë¹„íŠ¸ ë° 8ë¹„íŠ¸ ì•ŒíŒŒë¥¼ ì§€ì›í•˜ëŠ” 4ê°œ êµ¬ì„± ìš”ì†Œì˜ 32ë¹„íŠ¸ ë¶€í˜¸ ì—†ëŠ” ì •ê·œí™”ëœ ì •ìˆ˜ í˜•ì‹.
     //swapChainDesc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
     swapChainDesc.BufferDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
     
-    // È­¸é Ãâ·Â ¹æ½Ä ÁöÁ¤ - ½ºÄµ¶óÀÎÀÇ ¹æÇâ Á¤ÇÏ±â
-    // DXGI_MODE_SCANLINE_ORDER_UNSPECIFIEDÀÌ¸é À§¿¡¼­ºÎÅÍ ÇÑÁÙ¾¿ Â÷·Ê·Î Ãâ·ÂÇÔ
+    // í™”ë©´ ì¶œë ¥ ë°©ì‹ ì§€ì • - ìŠ¤ìº”ë¼ì¸ì˜ ë°©í–¥ ì •í•˜ê¸°
+    // DXGI_MODE_SCANLINE_ORDER_UNSPECIFIEDì´ë©´ ìœ„ì—ì„œë¶€í„° í•œì¤„ì”© ì°¨ë¡€ë¡œ ì¶œë ¥í•¨
     swapChainDesc.BufferDesc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
 
-    // µð½ºÇÃ·¹ÀÌ ºñ·Ê¸ðµå
-    // DXGI_MODE_SCALING_UNSPECIFIEDÀÌ¸é ½ºÄÉÀÏ¸µ ÁöÁ¤ÇÏÁö ¾ÊÀ½
-    // DXGI_MODE_SCALING_CENTEREDÀÌ¸é µð½ºÇÃ·¹ÀÌ Áß¾Ó¿¡ À§Ä¡
-    // DXGI_MODE_SCALING_STRETCHEDÀÌ¸é ½ºÆ®·¹Ä¡ ½ÃÅ´
+    // ë””ìŠ¤í”Œë ˆì´ ë¹„ë¡€ëª¨ë“œ
+    // DXGI_MODE_SCALING_UNSPECIFIEDì´ë©´ ìŠ¤ì¼€ì¼ë§ ì§€ì •í•˜ì§€ ì•ŠìŒ
+    // DXGI_MODE_SCALING_CENTEREDì´ë©´ ë””ìŠ¤í”Œë ˆì´ ì¤‘ì•™ì— ìœ„ì¹˜
+    // DXGI_MODE_SCALING_STRETCHEDì´ë©´ ìŠ¤íŠ¸ë ˆì¹˜ ì‹œí‚´
     swapChainDesc.BufferDesc.Scaling = DXGI_MODE_SCALING_UNSPECIFIED;
-   
 
-    // ¸ÖÆ¼ »ùÇÃ¸µ °ü·Ã ¼³Á¤
+
+    // ë©€í‹° ìƒ˜í”Œë§ ê´€ë ¨ ì„¤ì •
     swapChainDesc.SampleDesc.Count = 1;
     swapChainDesc.SampleDesc.Quality = 0;
 
 
-    // ¹öÆÛ »ç¿ë ¿ëµµ ¼³Á¤: ÃÖÁ¾ È­¸é ±×¸®±â
-    swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;    // ¹öÆÛÀÇ »ç¿ë¿ëµµ ÇöÀç´Â È­¸é¿¡ Ãâ·ÂÇÏ±â À§ÇÑ ¹é¹öÆÛ·Î ¼³Á¤.
-    swapChainDesc.BufferCount = 1;                                  // ½º¿ÒÃ¼ÀÎÀÌ »ç¿ëÇÒ ¹öÆÛ °³¼ö¸¦ ÁöÁ¤ ex) ´õºí ¹öÆÛ¸µÀÇ °æ¿ì 2
-    swapChainDesc.OutputWindow = _hwnd;                             // ·»´õ¸µ °á°ú¸¦ Ç¥½ÃÇÒ À©µµ¿ì ÇÚµé
-    swapChainDesc.Windowed = true;                                  // Ã¢¸ðµå ¿©ºÎ
-    swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;            // ½º¿Ò ÈÄ¿¡ ¹é¹öÆÛÀÇ ÄÜÅÙÃ÷¸¦ »èÁ¦ÇÏ°Ô µÈ´Ù.
+    // ë²„í¼ ì‚¬ìš© ìš©ë„ ì„¤ì •: ìµœì¢… í™”ë©´ ê·¸ë¦¬ê¸°
+    swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;    // ë²„í¼ì˜ ì‚¬ìš©ìš©ë„ í˜„ìž¬ëŠ” í™”ë©´ì— ì¶œë ¥í•˜ê¸° ìœ„í•œ ë°±ë²„í¼ë¡œ ì„¤ì •.
+    swapChainDesc.BufferCount = 1;                                  // ìŠ¤ì™‘ì²´ì¸ì´ ì‚¬ìš©í•  ë²„í¼ ê°œìˆ˜ë¥¼ ì§€ì • ex) ë”ë¸” ë²„í¼ë§ì˜ ê²½ìš° 2
+    swapChainDesc.OutputWindow = _hwnd;                             // ë Œë”ë§ ê²°ê³¼ë¥¼ í‘œì‹œí•  ìœˆë„ìš° í•¸ë“¤
+    swapChainDesc.Windowed = true;                                  // ì°½ëª¨ë“œ ì—¬ë¶€
+    swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;            // ìŠ¤ì™‘ í›„ì— ë°±ë²„í¼ì˜ ì½˜í…ì¸ ë¥¼ ì‚­ì œí•˜ê²Œ ëœë‹¤.
 
 
 
@@ -139,7 +144,7 @@ HRESULT InitializeD3D11(HWND _hwnd)
     );
     */
 
-    // µð¹ÙÀÌ½º, µð¹ÙÀÌ½º ÄÁÅØ½ºÆ®, ½º¿ÒÃ¼ÀÎ »ý¼º.
+    // ë””ë°”ì´ìŠ¤, ë””ë°”ì´ìŠ¤ ì»¨í…ìŠ¤íŠ¸, ìŠ¤ì™‘ì²´ì¸ ìƒì„±.
     HRESULT hr = ::D3D11CreateDeviceAndSwapChain(
         nullptr,
         D3D_DRIVER_TYPE_HARDWARE,
@@ -157,26 +162,26 @@ HRESULT InitializeD3D11(HWND _hwnd)
 
     assert(SUCCEEDED(hr));
 
-    // ½º¿ÒÃ¼ÀÎ¿¡¼­ ¹é ¹öÆÛ Æ÷ÀÎÅÍ °¡Á®¿Í¼­ backBuffer¿¡ ÀúÀå.
-    // ¹öÆÛ´Â 2Â÷¿ø ¸ð´ÏÅÍ ÀÌ±â ¶§¹®¿¡ ID3D11Texture2D ÀÎÅÍÆäÀÌ½º·Î µÇ¾îÀÖÀ½.
-    // ½º¿ÒÃ¼ÀÎÀº bufferµéÀ» °®°íÀÖ´Â ÄÃ·ºÅÍ
+    // ìŠ¤ì™‘ì²´ì¸ì—ì„œ ë°± ë²„í¼ í¬ì¸í„° ê°€ì ¸ì™€ì„œ backBufferì— ì €ìž¥.
+    // ë²„í¼ëŠ” 2ì°¨ì› ëª¨ë‹ˆí„° ì´ê¸° ë•Œë¬¸ì— ID3D11Texture2D ì¸í„°íŽ˜ì´ìŠ¤ë¡œ ë˜ì–´ìžˆìŒ.
+    // ìŠ¤ì™‘ì²´ì¸ì€ bufferë“¤ì„ ê°–ê³ ìžˆëŠ” ì»¬ë ‰í„°
     hr = _swapChain->GetBuffer(
-        0,                                  // desc.BufferCount °¡ 1ÀÌ¶ó 0¹øÂ¼ ¹öÆÛ¸¦ ÁöÁ¤
-        __uuidof(ID3D11Texture2D),          // ÅØ½ºÃ³ Å¸ÀÔ ÁöÁ¤
-        (void**)backBuffer.GetAddressOf()   // ÀúÀåÇÒ ¹é¹öÆÛ ÁÖ¼Ò
+        0,                                  // desc.BufferCount ê°€ 1ì´ë¼ 0ë²ˆì©Œ ë²„í¼ë¥¼ ì§€ì •
+        __uuidof(ID3D11Texture2D),          // í…ìŠ¤ì²˜ íƒ€ìž… ì§€ì •
+        (void**)backBuffer.GetAddressOf()   // ì €ìž¥í•  ë°±ë²„í¼ ì£¼ì†Œ
     );
 
     //CHECK(hr);
 
 
-    // ·»´õÅ¸°Ù ºä »ý¼º.
+    // ë Œë”íƒ€ê²Ÿ ë·° ìƒì„±.
     hr = _device->CreateRenderTargetView(
-        backBuffer.Get(),                   // ·»´õÅ¸°Ù ºä°¡ Á¢±ÙÇÒ ¸®¼Ò½º
-        nullptr,                            // NULLÀ» »ç¿ëÇÏ¿© ¸®¼Ò½º »ý¼º ½ÃÁ¡ÀÇ Æ÷¸ËÀ» ±×´ë·Î »ç¿ëÇÏµµ·Ï ÁöÁ¤ (Texture2D)
-        _renderTargetView.GetAddressOf()    // ·»´õÅ¸°Ù ºä ÀÎ´õÆäÀÌ½º ÀúÀåÇÒ º¯¼ö
+        backBuffer.Get(),                   // ë Œë”íƒ€ê²Ÿ ë·°ê°€ ì ‘ê·¼í•  ë¦¬ì†ŒìŠ¤
+        nullptr,                            // NULLì„ ì‚¬ìš©í•˜ì—¬ ë¦¬ì†ŒìŠ¤ ìƒì„± ì‹œì ì˜ í¬ë§·ì„ ê·¸ëŒ€ë¡œ ì‚¬ìš©í•˜ë„ë¡ ì§€ì • (Texture2D)
+        _renderTargetView.GetAddressOf()    // ë Œë”íƒ€ê²Ÿ ë·° ì¸ë”íŽ˜ì´ìŠ¤ ì €ìž¥í•  ë³€ìˆ˜
     );
 
-    // µð¹ÙÀÌ½º ÄÁÅØ½ºÆ®¿¡¼­ OM ¿¡¼­ »ç¿ëÇÒ ·»´õÅ¸°Ù ÁöÁ¤
+    // ë””ë°”ì´ìŠ¤ ì»¨í…ìŠ¤íŠ¸ì—ì„œ OM ì—ì„œ ì‚¬ìš©í•  ë Œë”íƒ€ê²Ÿ ì§€ì •
     _deviceContext->OMSetRenderTargets(
         1,
         _renderTargetView.GetAddressOf(),
@@ -184,10 +189,10 @@ HRESULT InitializeD3D11(HWND _hwnd)
     );
 
 
-    // ºäÆ÷Æ® ¼³Á¤
-    // ºäÆ÷Æ®´Â ·»´õ Å¸°ÙÀÇ ·»´õ¸µ ¿µ¿ª¿¡ ´ëÇÑ ¼³Á¤ÀÌ´Ù. ·»´õÅ¸°ÙÀÇ ³ÐÀÌ, ³ôÀÌ, ±íÀÌ µî
-    // ºäÆ÷Æ®´Â °¢ ·»´õ Å¸°Ù¸¶´Ù º°µµ·Î Á¸ÀçÇØ¾ß ÇÔ.
-    // ÇöÀç´Â ·»´õ Å¸°ÙÀ» HWND ÇÚµé·¯ ÃÊ±âÈ­ °úÁ¤¿¡¼­ ¼³Á¤ÇÑ °ª°ú µ¿ÀÏÇÏ°Ô ¼³Á¤Çß´Ù°í °¡Á¤.
+    // ë·°í¬íŠ¸ ì„¤ì •
+    // ë·°í¬íŠ¸ëŠ” ë Œë” íƒ€ê²Ÿì˜ ë Œë”ë§ ì˜ì—­ì— ëŒ€í•œ ì„¤ì •ì´ë‹¤. ë Œë”íƒ€ê²Ÿì˜ ë„“ì´, ë†’ì´, ê¹Šì´ ë“±
+    // ë·°í¬íŠ¸ëŠ” ê° ë Œë” íƒ€ê²Ÿë§ˆë‹¤ ë³„ë„ë¡œ ì¡´ìž¬í•´ì•¼ í•¨.
+    // í˜„ìž¬ëŠ” ë Œë” íƒ€ê²Ÿì„ HWND í•¸ë“¤ëŸ¬ ì´ˆê¸°í™” ê³¼ì •ì—ì„œ ì„¤ì •í•œ ê°’ê³¼ ë™ì¼í•˜ê²Œ ì„¤ì •í–ˆë‹¤ê³  ê°€ì •.
 
    /* typedef struct D3D11_VIEWPORT {
         FLOAT TopLeftX;
@@ -198,56 +203,56 @@ HRESULT InitializeD3D11(HWND _hwnd)
         FLOAT MaxDepth;
     } D3D11_VIEWPORT;*/
 
-    // NDC->viewport ÀÌ±â ¶§¹®¿¡
-    // °è»êµÈ PixelÀÌ viewport¿¡ ¸ÕÀú ±×·ÁÁø´Ù. ÀÌÈÄ backbuffer(ÇöÀç´Â swapchain)
+    // NDC->viewport ì´ê¸° ë•Œë¬¸ì—
+    // ê³„ì‚°ëœ Pixelì´ viewportì— ë¨¼ì € ê·¸ë ¤ì§„ë‹¤. ì´í›„ backbuffer(í˜„ìž¬ëŠ” swapchain)
     D3D11_VIEWPORT _viewport;
-    _viewport.TopLeftX = 0;         // À©µµ¿ì Ã¢ ÇØ»óµµ ±âÁØ   
-    _viewport.TopLeftY = 0;         // À©µµ¿ì Ã¢ ÇØ»óµµ ±âÁØ
+    _viewport.TopLeftX = 0;         // ìœˆë„ìš° ì°½ í•´ìƒë„ ê¸°ì¤€   
+    _viewport.TopLeftY = 0;         // ìœˆë„ìš° ì°½ í•´ìƒë„ ê¸°ì¤€
     _viewport.Width = 1280;
     _viewport.Height = 720;
     _viewport.MinDepth = 0;
-    _viewport.MaxDepth = 0;         //3dÀÇ °æ¿ì 1 (DX - 0~1(z))
+    _viewport.MaxDepth = 0;         //3dì˜ ê²½ìš° 1 (DX - 0~1(z))
 
-    // ºäÆ÷Æ® ¹è¿­À» ÆÄÀÌÇÁ¶óÀÎÀÇ ·¡½ºÅÍ¶óÀÌÀú ´Ü°è¿¡ ¹ÙÀÎµùÇÕ´Ï´Ù
-    _deviceContext->RSSetViewports(1, &_viewport);  // ºäÆ÷Æ® °³¼ö ¿Í ºäÆ÷Æ® ±¸Á¶Ã¼ ¹è¿­
-    // ´Ù¼öÀÇ ºäÆ÷Æ®¸¦ È°¿ëÇÏ¸é ¼­·Î ´Ù¸¥ È­¸éÀÌ Ç¥½ÃµÇ´Â 2ÀÎ¿ë °ÔÀÓ, UIÄÁÆ®·Ñ µîÀÇ ±â´ÉÀ» ±¸ÇöÇÒ ¼ö ÀÖ´Ù.
-
-
+    // ë·°í¬íŠ¸ ë°°ì—´ì„ íŒŒì´í”„ë¼ì¸ì˜ ëž˜ìŠ¤í„°ë¼ì´ì € ë‹¨ê³„ì— ë°”ì¸ë”©í•©ë‹ˆë‹¤
+    _deviceContext->RSSetViewports(1, &_viewport);  // ë·°í¬íŠ¸ ê°œìˆ˜ ì™€ ë·°í¬íŠ¸ êµ¬ì¡°ì²´ ë°°ì—´
+    // ë‹¤ìˆ˜ì˜ ë·°í¬íŠ¸ë¥¼ í™œìš©í•˜ë©´ ì„œë¡œ ë‹¤ë¥¸ í™”ë©´ì´ í‘œì‹œë˜ëŠ” 2ì¸ìš© ê²Œìž„, UIì»¨íŠ¸ë¡¤ ë“±ì˜ ê¸°ëŠ¥ì„ êµ¬í˜„í•  ìˆ˜ ìžˆë‹¤.
 
 
 
 
 
 
-    // ¼ÎÀÌ´õ, ÄÄÆÄÀÏ ¿À·ù¸¦ ¹ÞÀ» ÀÌÁø °³Ã¼
+
+
+    // ì…°ì´ë”, ì»´íŒŒì¼ ì˜¤ë¥˜ë¥¼ ë°›ì„ ì´ì§„ ê°œì²´
     ID3DBlob* pVertexShaderBlob = nullptr;
     ID3DBlob* pPixelShaderBlob = nullptr;
     ID3DBlob* pErrorBlob = nullptr;
 
-    // Á¤Á¡ ¼ÎÀÌ´õ ÄÄÆÄÀÏ
+    // ì •ì  ì…°ì´ë” ì»´íŒŒì¼
     hr = D3DCompileFromFile(
-        TEXT("VertexShader.hlsl"),          // ¼ÎÀÌ´õ ÄÚµå°¡ Æ÷ÇÔµÈ ÆÄÀÏÀÌ¸§
-        nullptr,                            // ¼ÎÀÌ´õ ¸ÅÅ©·Î¸¦ Á¤ÀÇÇÏ´Â ±¸Á¶Ã¼ Æ÷ÀÎÅÍ
-        nullptr,                            // ¼ÎÀÌ´õ ÄÄÆÄÀÏ·¯°¡ include ÆÄÀÏ Ã³¸®¿¡ »ç¿ëÇÏ´Â ÀÎÅÍÆäÀÌ½º Æ÷ÀÎÅÍ
-        "VSmain",                           // ÁøÀÔÁ¡
-        "vs_5_0",                           // ¹öÀü
-        0,                                  // ÄÄÆÄÀÏ ¿É¼Ç
-        0,                                  // ÄÄÆÄÀÏ ¿É¼Ç 2
-        &pVertexShaderBlob,                 // ÄÄÆÄÀÏµÈ ¼ÎÀÌ´õ µ¥ÀÌÅÍ Æ÷ÀÎÅÍ¸¦ ¹ÞÀ» ÁÖ¼Ò
-        &pErrorBlob                         // ÄÄÆÄÀÏ ¿¡·¯ µ¥ÀÌÅÍ Æ÷ÀÎÅÍ¸¦ ¹ÞÀ» ÁÖ¼Ò
+        TEXT("VertexShader.hlsl"),          // ì…°ì´ë” ì½”ë“œê°€ í¬í•¨ëœ íŒŒì¼ì´ë¦„
+        nullptr,                            // ì…°ì´ë” ë§¤í¬ë¡œë¥¼ ì •ì˜í•˜ëŠ” êµ¬ì¡°ì²´ í¬ì¸í„°
+        nullptr,                            // ì…°ì´ë” ì»´íŒŒì¼ëŸ¬ê°€ include íŒŒì¼ ì²˜ë¦¬ì— ì‚¬ìš©í•˜ëŠ” ì¸í„°íŽ˜ì´ìŠ¤ í¬ì¸í„°
+        "VSmain",                           // ì§„ìž…ì 
+        "vs_5_0",                           // ë²„ì „
+        0,                                  // ì»´íŒŒì¼ ì˜µì…˜
+        0,                                  // ì»´íŒŒì¼ ì˜µì…˜ 2
+        &pVertexShaderBlob,                 // ì»´íŒŒì¼ëœ ì…°ì´ë” ë°ì´í„° í¬ì¸í„°ë¥¼ ë°›ì„ ì£¼ì†Œ
+        &pErrorBlob                         // ì»´íŒŒì¼ ì—ëŸ¬ ë°ì´í„° í¬ì¸í„°ë¥¼ ë°›ì„ ì£¼ì†Œ
     );
-    // blob :  Binary Large Object ¹ÙÀÌ³Ê¸® ÇüÅÂ·Î Å« °´Ã¼¸¦ ÀúÀå.
+    // blob :  Binary Large Object ë°”ì´ë„ˆë¦¬ í˜•íƒœë¡œ í° ê°ì²´ë¥¼ ì €ìž¥.
     assert(SUCCEEDED(hr));
 
     hr = _device->CreateVertexShader(
-        pVertexShaderBlob->GetBufferPointer(),      // ÄÄÆÄÀÏµÈ ¼ÎÀÌ´õ µ¥ÀÌÅÍ Æ÷ÀÎÅÍ
-        pVertexShaderBlob->GetBufferSize(),         // ¼ÎÀÌ´õ µ¥ÀÌÅÍ ±æÀÌ
-        nullptr,                                    // ¼ÎÀÌ´õ µ¿Àû¸µÅ© °ü·Ã ÀÎÅÍÆäÀÌ½º Æ÷ÀÎÅÍ
-        &_vertexShader                             // Á¤Á¡ ¼ÎÀÌ´õ ÀÎÅÍÆäÀÌ½º¸¦ ¹ÞÀ» ÁÖ¼Ò
+        pVertexShaderBlob->GetBufferPointer(),      // ì»´íŒŒì¼ëœ ì…°ì´ë” ë°ì´í„° í¬ì¸í„°
+        pVertexShaderBlob->GetBufferSize(),         // ì…°ì´ë” ë°ì´í„° ê¸¸ì´
+        nullptr,                                    // ì…°ì´ë” ë™ì ë§í¬ ê´€ë ¨ ì¸í„°íŽ˜ì´ìŠ¤ í¬ì¸í„°
+        &_vertexShader                             // ì •ì  ì…°ì´ë” ì¸í„°íŽ˜ì´ìŠ¤ë¥¼ ë°›ì„ ì£¼ì†Œ
     );
     assert(SUCCEEDED(hr));
 
-    // hlsl -> Blob -> shader°´Ã¼(spVertexShader)
+    // hlsl -> Blob -> shaderê°ì²´(spVertexShader)
 
     hr = D3DCompileFromFile(
         TEXT("PixelShader.hlsl"),
@@ -271,93 +276,144 @@ HRESULT InitializeD3D11(HWND _hwnd)
     assert(SUCCEEDED(hr));
 
 
-    // GPU¿¡°Ô Á¤Á¡ÀÇ Á¤º¸¸¦ ¾Ë·ÁÁÖ±â À§ÇÑ ±¸Á¶Ã¼ ÃÊ±âÈ­
-    D3D11_INPUT_ELEMENT_DESC vertexLayoutDesc[2];
+    // GPUì—ê²Œ ì •ì ì˜ ì •ë³´ë¥¼ ì•Œë ¤ì£¼ê¸° ìœ„í•œ êµ¬ì¡°ì²´ ì´ˆê¸°í™”
+    D3D11_INPUT_ELEMENT_DESC vertexLayoutDescForPos;
+    vertexLayoutDescForPos.SemanticName = "POSITION";                     // ë°ì´í„° ìš©ë„
+    vertexLayoutDescForPos.SemanticIndex = 0;                             // ìš©ë„ê°€ ê²¹ì¹ ê²½ìš° ì‚¬ìš©í•  ìƒ‰ì¸ ë²ˆí˜¸
+    vertexLayoutDescForPos.Format = DXGI_FORMAT_R32G32B32_FLOAT;          // ë°ì´í„° ìš©ë„ , ìŠ¤ì™‘ì²´ì¸ì˜ í¬ë§·ê°€ ë‹¤ë¥´ë©´?
+    vertexLayoutDescForPos.InputSlot = 0;                                 // ë²„í¼ì˜ ìŠ¬ë¡¯ ë²ˆí˜¸
+    vertexLayoutDescForPos.AlignedByteOffset = 0;                         // êµ¬ì¡°ì²´ì—ì„œ ìš”ì†Œì˜ ì‹œìž‘ ìœ„ì¹˜ (ë°”ì´íŠ¸ ë‹¨ìœ„)
+    vertexLayoutDescForPos.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;  // ìž…ë ¥ ë°ì´í„° ë¶„ë¥˜ë²•
+    vertexLayoutDescForPos.InstanceDataStepRate = 0;                      // ì¸ìŠ¤í„´ì‹±ì— ì‚¬ìš©í•  ë°°ìˆ˜
 
-    vertexLayoutDesc[0].SemanticName = "POSITION";                          // µ¥ÀÌÅÍ ¿ëµµ
-    vertexLayoutDesc[0].SemanticIndex = 0;                                  // ¿ëµµ°¡ °ãÄ¥°æ¿ì »ç¿ëÇÒ »öÀÎ ¹øÈ£
-    vertexLayoutDesc[0].Format = DXGI_FORMAT_R32G32B32_FLOAT;               // µ¥ÀÌÅÍ ¿ëµµ , ½º¿ÒÃ¼ÀÎÀÇ Æ÷¸Ë°¡ ´Ù¸£¸é?
-    vertexLayoutDesc[0].InputSlot = 0;                                      // ¹öÆÛÀÇ ½½·Ô ¹øÈ£
-    vertexLayoutDesc[0].AlignedByteOffset = 0;                              // ±¸Á¶Ã¼¿¡¼­ ¿ä¼ÒÀÇ ½ÃÀÛ À§Ä¡ (¹ÙÀÌÆ® ´ÜÀ§)
-    vertexLayoutDesc[0].InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;       // ÀÔ·Â µ¥ÀÌÅÍ ºÐ·ù¹ý
-    vertexLayoutDesc[0].InstanceDataStepRate = 0;                           // ÀÎ½ºÅÏ½Ì¿¡ »ç¿ëÇÒ ¹è¼ö
+    D3D11_INPUT_ELEMENT_DESC vertexLayoutDescForColor;
+    vertexLayoutDescForColor.SemanticName = "COLOR";                     
+    vertexLayoutDescForColor.SemanticIndex = 0;                          
+    vertexLayoutDescForColor.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;       
+    vertexLayoutDescForColor.InputSlot = 0;                              
+    vertexLayoutDescForColor.AlignedByteOffset = 12;     // color ë°ì´í„° ì•žì—ìžˆëŠ” pos ë°ì´í„° í¬ê¸°                      
+    vertexLayoutDescForColor.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+    vertexLayoutDescForColor.InstanceDataStepRate = 0;                   
 
-    vertexLayoutDesc[1].SemanticName = "COLOR";                             // µ¥ÀÌÅÍ ¿ëµµ
-    vertexLayoutDesc[1].SemanticIndex = 0;                                  // ¿ëµµ°¡ °ãÄ¥°æ¿ì »ç¿ëÇÒ »öÀÎ ¹øÈ£
-    vertexLayoutDesc[1].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;            // µ¥ÀÌÅÍ ¿ëµµ COLOR(RGBA)
-    vertexLayoutDesc[1].InputSlot = 0;                                      // ¹öÆÛÀÇ ½½·Ô ¹øÈ£
-    vertexLayoutDesc[1].AlignedByteOffset = D3D11_APPEND_ALIGNED_ELEMENT;   // D3D11_APPEND_ALIGNED_ELEMENT »ç¿ëÇÏ¿© ÇÊ¿äÇÑ °æ¿ì ¾ÐÃàÀ» Æ÷ÇÔÇÏ¿© ÀÌÀü ¿ä¼Ò ¹Ù·Î ´ÙÀ½¿¡ ÇöÀç ¿ä¼Ò¸¦ Á¤ÀÇÇÑ´Ù. Á¤¼ö·Î ¾²¸é 12               
-    vertexLayoutDesc[1].InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;       // ÀÔ·Â µ¥ÀÌÅÍ ºÐ·ù¹ý
-    vertexLayoutDesc[1].InstanceDataStepRate = 0;                           // ÀÎ½ºÅÏ½Ì¿¡ »ç¿ëÇÒ ¹è¼ö
-
-
-
-    // ÆÄÀÌÇÁ¶óÀÎ¿¡ Àü¼ÛÇÒ ·¹ÀÌ¾Æ¿ô ¹è¿­
+    // íŒŒì´í”„ë¼ì¸ì— ì „ì†¡í•  ë ˆì´ì•„ì›ƒ ë°°ì—´
     D3D11_INPUT_ELEMENT_DESC layoutArr[] = {
-        vertexLayoutDesc[0], vertexLayoutDesc[1]
+        vertexLayoutDescForPos,
+        vertexLayoutDescForColor
     };
 
-    /*D3D11_INPUT_ELEMENT_DESC layoutArr[] = {
-        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
-        {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0}
-    };*/
-
-    // ÆÄÀÌÇÁ¶óÀÎ¿¡¼­ »ç¿ëÇÒ ·¹ÀÌ¾Æ¿ô »ý¼º
-    // ÀÔ·Â ¾î¼Àºí·¯(IA) ´Ü°è¿¡¼­ ¹ÙÀÎµù µÇ¾î¾ßÇÑ´Ù.
+    // íŒŒì´í”„ë¼ì¸ì—ì„œ ì‚¬ìš©í•  ë ˆì´ì•„ì›ƒ ìƒì„±
+    // ìž…ë ¥ ì–´ì…ˆë¸”ëŸ¬(IA) ë‹¨ê³„ì—ì„œ ë°”ì¸ë”© ë˜ì–´ì•¼í•œë‹¤.
     /* 
-    ¼ÎÀÌ´õ ¼­¸í(shader signature)¿¡¼­ ÀÔ·Â ·¹ÀÌ¾Æ¿ô °³Ã¼¸¦ ¸¸µé¸é ÀÔ·Â ·¹ÀÌ¾Æ¿ô °³Ã¼¸¦ µ¿ÀÏÇÑ ÀÔ·Â ¼­¸í(ÀÇ¹Ì Ã¼°è Æ÷ÇÔ)ÀÌ ÀÖ´Â ´Ù¸¥ ¼ÎÀÌ´õ¿Í ÇÔ²² ´Ù½Ã »ç¿ëÇÒ ¼ö ÀÖ½À´Ï´Ù.
-    ÀÌ·¸°Ô ÇÏ¸é µ¿ÀÏÇÑ ÀÔ·ÂÀ» »ç¿ëÇÏ´Â ¸¹Àº ¼ÎÀÌ´õ·Î ÀÛ¾÷ÇÒ ¶§ ÀÔ·Â ·¹ÀÌ¾Æ¿ô °³Ã¼ ¸¸µé±â°¡ °£¼ÒÈ­µË´Ï´Ù.
+    ì…°ì´ë” ì„œëª…(shader signature)ì—ì„œ ìž…ë ¥ ë ˆì´ì•„ì›ƒ ê°œì²´ë¥¼ ë§Œë“¤ë©´ ìž…ë ¥ ë ˆì´ì•„ì›ƒ ê°œì²´ë¥¼ ë™ì¼í•œ ìž…ë ¥ ì„œëª…(ì˜ë¯¸ ì²´ê³„ í¬í•¨)ì´ ìžˆëŠ” ë‹¤ë¥¸ ì…°ì´ë”ì™€ í•¨ê»˜ ë‹¤ì‹œ ì‚¬ìš©í•  ìˆ˜ ìžˆìŠµë‹ˆë‹¤.
+    ì´ë ‡ê²Œ í•˜ë©´ ë™ì¼í•œ ìž…ë ¥ì„ ì‚¬ìš©í•˜ëŠ” ë§Žì€ ì…°ì´ë”ë¡œ ìž‘ì—…í•  ë•Œ ìž…ë ¥ ë ˆì´ì•„ì›ƒ ê°œì²´ ë§Œë“¤ê¸°ê°€ ê°„ì†Œí™”ë©ë‹ˆë‹¤.
     */
+    // pos, color ì¼ë–„ CreateInputLayout ì‹¤íŒ¨
+    // float4 pos : POSITIONT; POSITIONTë¡œ ì…°ì´ë”ì—ì„œ êµ¬ì¡°ì²´ì˜ ì‹œë©˜í‹±ì´ ìž˜ëª»ë˜ì—ˆì—ˆìŒ
+    // ì…°ì´ë” êµ¬ì¡°ì²´ì˜ ì‹œë©˜í‹±ì´ ìž˜ëª»ë˜ë„ Layout ìƒì„±ì´ ì‹¤íŒ¨í•  ìˆ˜ ìžˆë‹¤.
     ID3D11InputLayout* pVertexLayout = nullptr;
     hr = _device->CreateInputLayout(
-        layoutArr,                                  // ·¹ÀÌ¾Æ¿ô ¹è¿­
-        ARRAYSIZE(layoutArr),                       // ·¹ÀÌ¾Æ¿ô ¹è¿­ Å©±â
-        pVertexShaderBlob->GetBufferPointer(),      // ÄÄÆÄÀÏµÈ ¼ÎÀÌ´õ Æ÷ÀÎÅÍ
-        pVertexShaderBlob->GetBufferSize(),         // ¼ÎÀÌ´õ µ¥ÀÌÅÍÀÇ Å©±â
-        &pVertexLayout                              // »ý¼ºµÈ ·¹ÀÌ¾Æ¿ôÀ» Æ÷ÀÎÅÍ·Î ¹ÞÀ» ÁÖ¼Ò
+        layoutArr,                                  // ë ˆì´ì•„ì›ƒ ë°°ì—´
+        ARRAYSIZE(layoutArr),                       // ë ˆì´ì•„ì›ƒ ë°°ì—´ í¬ê¸°
+        pVertexShaderBlob->GetBufferPointer(),      // ì»´íŒŒì¼ëœ ì…°ì´ë” í¬ì¸í„°
+        pVertexShaderBlob->GetBufferSize(),         // ì…°ì´ë” ë°ì´í„°ì˜ í¬ê¸°
+        &pVertexLayout                              // ìƒì„±ëœ ë ˆì´ì•„ì›ƒì„ í¬ì¸í„°ë¡œ ë°›ì„ ì£¼ì†Œ
     );
     assert(SUCCEEDED(hr));
 
 
-    // Á¤Á¡ ·¹ÀÌ¾Æ¿ô ¼³Á¤
+    // ì •ì  ë ˆì´ì•„ì›ƒ ì„¤ì •
     _deviceContext->IASetInputLayout(pVertexLayout);
 
-    // »ç¿ëÀÌ ³¡³µÀ¸´Ï ÇØÁ¦
+    // ì‚¬ìš©ì´ ëë‚¬ìœ¼ë‹ˆ í•´ì œ
     pVertexShaderBlob->Release();
 	pVertexShaderBlob = nullptr;
 
 	pPixelShaderBlob->Release();
 	pPixelShaderBlob = nullptr;
 
-	//pVertexLayout->Release();
-	//pVertexLayout = nullptr;
+	pVertexLayout->Release();
+	pVertexLayout = nullptr;
 
+    vertex_t vertices[] = {
 
+        // ì•žë©´
+       
+        // ì™¼ì†ì¢Œí‘œê³„ ê¸°ì¤€ ì‹œê³„ë°©í–¥ìœ¼ë¡œ ê°ê¸°ëŠ” ì •ì  êµ¬ì„±ìž„ì—ë„ ì»¬ë§ë˜ê³ ìžˆìŒ.
+        // ì •ì  3ê°œë¥¼ Drawí–ˆì„ë•ŒëŠ” ì˜¤ë¥¸ìª½ ìœ„ ì•žë©´ì´ íšŒì „ë˜ì–´ ë’·ë©´ì´ ëì„ë•Œ ì»¬ë§ ë˜ëŠ”ë°
+        // ì •ì  6ê°œë¥¼ Drawí–ˆì„ë•ŒëŠ” ì»¬ë§ë˜ì§€ì•Šê³  ë’·ë©´ì´ë¼ë„ ê·¸ë ¤ì§€ê³  ìžˆìŒ.
+        // ë°ì´í„° ê²¹ì¹¨ìœ¼ë¡œ 6ê°œì˜ ì •ì  ë°ì´í„°ê°€ ì•„ë‹Œ 5ê°œì˜ ì •ì ë°ì´í„°ë¡œ ì‚¼ê°í˜• 2ê°œë¥¼ ê·¸ë¦¬ê³ ìžˆìŒ.
+        // D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIPì´ì—ˆì–´ì„œ ê·¸ëž¬ë‹¤.
+        // STRIP ë°©ì‹ì€ 4ë²ˆì§¸ ì •ì ë¶€í„° ì´ì „ ì •ì  ë°ì´í„°(v1, v2)ë¥¼ ìž¬í™œìš©í•˜ì—¬ ì‚¼ê°í˜•ì„ ê·¸ë¦°ë‹¤.
+        // ì»¬ë§ëë˜ ì´ìœ ëŠ” v5ì¼ë•Œ v5->v4->v3ìˆœìœ¼ë¡œ ì‚¼ê°í˜•ì„ ê·¸ë ¤ì„œ ë’·ë©´ìœ¼ë¡œ íŒë‹¨ëœê±¸ë¡œ ë³´ì¸ë‹¤.
+        { { -1.f, 1.f, -1.f }, { 0.f, 1.f, 0.f, 1.f} },     // ì•ž ì™¼ìª½ ìœ„
+        { { 1.f, -1.f, -1.f }, { 1.f, 0.f, 0.f, 1.f} },     // ì•ž ì˜¤ë¥¸ìª½ ì•„ëž˜
+        { { -1.f, -1.f, -1.f }, { 0.f, 0.f, 1.f, 1.f} },    // ì•ž ì™¼ìª½ ì•„ëž˜
 
+        { { -1.f, 1.f, -1.f }, { 0.f, 1.f, 0.f, 1.f} },     // ì•ž ì™¼ìª½ ìœ„
+        { { 1.f, 1.f, -1.f }, { 0.f, 0.f, 0.f, 1.f} },      // ì•ž ì˜¤ë¥¸ìª½ ìœ„
+        { { 1.f, -1.f, -1.f }, { 1.f, 0.f, 0.f, 1.f} },     // ì•ž ì˜¤ë¥¸ìª½ ì•„ëž˜
 
+       
+        // ë’·ë©´
+        { { 1.f, 1.f, 1.f }, { 1.f, 1.f, 0.f, 1.f} },       // ë’¤ ì˜¤ë¥¸ìª½ ìœ„
+        { { -1.f, 1.f, 1.f }, { 0.f, 1.f, 1.f, 1.f} },      // ë’¤ ì™¼ìª½ ìœ„
+        { { 1.f, -1.f, 1.f }, { 1.f, 0.f, 1.f, 1.f} },      // ë’¤ ì˜¤ë¥¸ìª½ ì•„ëž˜
 
-    vertex_t vertices[3] = {
-        XMFLOAT3(0.0f, 0.5f, 0.0f),
-        XMFLOAT4(1.0f, 0.0f, 0.0f, 1.0f),
+        { { -1.f, 1.f, 1.f }, { 0.f, 1.f, 1.f, 1.f} },      // ë’¤ ì™¼ìª½ ìœ„
+        { { -1.f, -1.f, 1.f }, { 1.f, 1.f, 1.f, 1.f} },     // ë’¤ ì™¼ìª½ ì•„ëž˜
+        { { 1.f, -1.f, 1.f }, { 1.f, 0.f, 1.f, 1.f} },      // ë’¤ ì˜¤ë¥¸ìª½ ì•„ëž˜
 
-        XMFLOAT3(0.5f, -0.5f, 0.0f),
-        XMFLOAT4(1.0f, 0.0f, 0.0f, 1.0f),
+        // ìœ—ë©´
+        { { 1.f, 1.f, -1.f }, { 0.f, 0.f, 0.f, 1.f} },      // ì•ž ì˜¤ë¥¸ìª½ ìœ„
+        { { -1.f, 1.f, -1.f }, { 0.f, 1.f, 0.f, 1.f} },     // ì•ž ì™¼ìª½ ìœ„
+        { { 1.f, 1.f, 1.f }, { 1.f, 1.f, 0.f, 1.f} },       // ë’¤ ì˜¤ë¥¸ìª½ ìœ„
 
-        XMFLOAT3(-0.5f, -0.5f, 0.0f),
-        XMFLOAT4(1.0f, 0.0f, 0.0f, 1.0f),
+        { { 1.f, 1.f, 1.f }, { 1.f, 1.f, 0.f, 1.f} },       // ë’¤ ì˜¤ë¥¸ìª½ ìœ„
+        { { -1.f, 1.f, -1.f }, { 0.f, 1.f, 0.f, 1.f} },     // ì•ž ì™¼ìª½ ìœ„
+        { { -1.f, 1.f, 1.f }, { 0.f, 1.f, 1.f, 1.f} },      // ë’¤ ì™¼ìª½ ìœ„
+
+        // ì•„ëž«ë©´
+        { { 1.f, -1.f, -1.f }, { 1.f, 0.f, 0.f, 1.f} },     // ì•ž ì˜¤ë¥¸ìª½ ì•„ëž˜
+        { { 1.f, -1.f, 1.f }, { 1.f, 0.f, 1.f, 1.f} },      // ë’¤ ì˜¤ë¥¸ìª½ ì•„ëž˜
+        { { -1.f, -1.f, -1.f }, { 0.f, 0.f, 1.f, 1.f} },    // ì•ž ì™¼ìª½ ì•„ëž˜
+
+        { { 1.f, -1.f, 1.f }, { 1.f, 0.f, 1.f, 1.f} },      // ë’¤ ì˜¤ë¥¸ìª½ ì•„ëž˜
+        { { -1.f, -1.f, 1.f }, { 1.f, 1.f, 1.f, 1.f} },     // ë’¤ ì™¼ìª½ ì•„ëž˜
+        { { -1.f, -1.f, -1.f }, { 0.f, 0.f, 1.f, 1.f} },    // ì•ž ì™¼ìª½ ì•„ëž˜
+
+        // ì˜¤ë¥¸ìª½
+        { { 1.f, 1.f, -1.f }, { 0.f, 0.f, 0.f, 1.f} },      // ì•ž ì˜¤ë¥¸ìª½ ìœ„
+        { { 1.f, 1.f, 1.f }, { 1.f, 1.f, 0.f, 1.f} },       // ë’¤ ì˜¤ë¥¸ìª½ ìœ„
+        { { 1.f, -1.f, -1.f }, { 1.f, 0.f, 0.f, 1.f} },     // ì•ž ì˜¤ë¥¸ìª½ ì•„ëž˜
+
+        { { 1.f, 1.f, 1.f }, { 1.f, 1.f, 0.f, 1.f} },       // ë’¤ ì˜¤ë¥¸ìª½ ìœ„
+        { { 1.f, -1.f, 1.f }, { 1.f, 0.f, 1.f, 1.f} },      // ë’¤ ì˜¤ë¥¸ìª½ ì•„ëž˜
+        { { 1.f, -1.f, -1.f }, { 1.f, 0.f, 0.f, 1.f} },     // ì•ž ì˜¤ë¥¸ìª½ ì•„ëž˜
+
+        // ì™¼ìª½
+        { { -1.f, 1.f, -1.f }, { 0.f, 1.f, 0.f, 1.f} },     // ì•ž ì™¼ìª½ ìœ„
+        { { -1.f, -1.f, -1.f }, { 0.f, 0.f, 1.f, 1.f} },    // ì•ž ì™¼ìª½ ì•„ëž˜
+        { { -1.f, 1.f, 1.f }, { 0.f, 1.f, 1.f, 1.f} },      // ë’¤ ì™¼ìª½ ìœ„
+
+        { { -1.f, 1.f, 1.f }, { 0.f, 1.f, 1.f, 1.f} },      // ë’¤ ì™¼ìª½ ìœ„
+        { { -1.f, -1.f, -1.f }, { 0.f, 0.f, 1.f, 1.f} },    // ì•ž ì™¼ìª½ ì•„ëž˜
+        { { -1.f, -1.f, 1.f }, { 1.f, 1.f, 1.f, 1.f} }      // ë’¤ ì™¼ìª½ ì•„ëž˜
+
     };
 
 
-    // Á¤Á¡ ¹öÆÛ¿¡ ´ëÇÑ Á¤º¸ ±¸Á¶Ã¼ ÃÊ±âÈ­
+    // ì •ì  ë²„í¼ì— ëŒ€í•œ ì •ë³´ êµ¬ì¡°ì²´ ì´ˆê¸°í™”
     /* 
     typedef enum D3D11_USAGE {
-        D3D11_USAGE_DEFAULT = 0,            GPU¿¡¼­ ÀÐ±â ¹× ¾²±â ¿¢¼¼½º°¡ ÇÊ¿äÇÑ ¸®¼Ò½º
-        D3D11_USAGE_IMMUTABLE = 1,          GPU¿¡¼­¸¸ ÀÐÀ» ¼ö ÀÖ´Â ¸®¼Ò½º CPU¿¡¼­ ¿¢¼¼½º ºÒ°¡´É
-        D3D11_USAGE_DYNAMIC = 2,            GPU(ÀÐ±âÀü¿ë), CPU(¾²±âÀü¿ë)À¸·Î ¿¢¼¼½º ÇÒ¼öÀÖ´Â ¸®¼Ò½º. µ¿Àû¸®¼Ò½º-Map¸Þ¼­µå¸¦ »ç¿ëÇÏ¿© ÇÁ·¹ÀÓ´ç ÇÑ¹ø ¾÷µ¥ÀÌÆ®
-        D3D11_USAGE_STAGING = 3             GPU¿¡¼­ CPU·ÎÀÇ µ¥ÀÌÅÍ Àü¼Û(º¹»ç)À» Áö¿øÇÏ´Â ¸®¼Ò½º.
+        D3D11_USAGE_DEFAULT = 0,            GPUì—ì„œ ì½ê¸° ë° ì“°ê¸° ì—‘ì„¸ìŠ¤ê°€ í•„ìš”í•œ ë¦¬ì†ŒìŠ¤
+        D3D11_USAGE_IMMUTABLE = 1,          GPUì—ì„œë§Œ ì½ì„ ìˆ˜ ìžˆëŠ” ë¦¬ì†ŒìŠ¤ CPUì—ì„œ ì—‘ì„¸ìŠ¤ ë¶ˆê°€ëŠ¥
+        D3D11_USAGE_DYNAMIC = 2,            GPU(ì½ê¸°ì „ìš©), CPU(ì“°ê¸°ì „ìš©)ìœ¼ë¡œ ì—‘ì„¸ìŠ¤ í• ìˆ˜ìžˆëŠ” ë¦¬ì†ŒìŠ¤. ë™ì ë¦¬ì†ŒìŠ¤-Mapë©”ì„œë“œë¥¼ ì‚¬ìš©í•˜ì—¬ í”„ë ˆìž„ë‹¹ í•œë²ˆ ì—…ë°ì´íŠ¸
+        D3D11_USAGE_STAGING = 3             GPUì—ì„œ CPUë¡œì˜ ë°ì´í„° ì „ì†¡(ë³µì‚¬)ì„ ì§€ì›í•˜ëŠ” ë¦¬ì†ŒìŠ¤.
     };
     */
-    /*typedef enum D3D11_BIND_FLAG {
+
+    /*
+    typedef enum D3D11_BIND_FLAG {
         D3D11_BIND_VERTEX_BUFFER = 0x1L,
         D3D11_BIND_INDEX_BUFFER = 0x2L,
         D3D11_BIND_CONSTANT_BUFFER = 0x4L,
@@ -368,71 +424,174 @@ HRESULT InitializeD3D11(HWND _hwnd)
         D3D11_BIND_UNORDERED_ACCESS = 0x80L,
         D3D11_BIND_DECODER = 0x200L,
         D3D11_BIND_VIDEO_ENCODER = 0x400L
-    };*/
+    };
+    */
     D3D11_BUFFER_DESC bufferDesc;
-    bufferDesc.ByteWidth = sizeof(vertices);            // ¹öÆÛ Å©±â
-    bufferDesc.Usage = D3D11_USAGE_DEFAULT;             // ¹öÆÛ ¿ëµµ
-    bufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;    // ¹ÙÀÎµùÇÒ ÆÄÀÌÇÁ¶óÀÎ
-    bufferDesc.CPUAccessFlags = 0;                      // CPUÀÇ Á¢±Ù ±ÇÇÑ
-    bufferDesc.MiscFlags = 0;                           // ¸®¼Ò½º ¿É¼Ç
-    bufferDesc.StructureByteStride = sizeof(vertex_t);  // ÇÑ µ¥ÀÌÅÍ Æø 
+    bufferDesc.ByteWidth = sizeof(vertices);            // ë²„í¼ í¬ê¸°
+    bufferDesc.Usage = D3D11_USAGE_DEFAULT;             // ë²„í¼ ìš©ë„
+    bufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;    // ë°”ì¸ë”©í•  íŒŒì´í”„ë¼ì¸
+    bufferDesc.CPUAccessFlags = 0;                      // CPUì˜ ì ‘ê·¼ ê¶Œí•œ
+    bufferDesc.MiscFlags = 0;                           // ë¦¬ì†ŒìŠ¤ ì˜µì…˜
+    bufferDesc.StructureByteStride = sizeof(vertex_t);  // í•œ ë°ì´í„° í­ 
 
 
-    // ÃÊ±âÈ­ÇÒ Á¤¹ö ¹öÆÛ ¼­ºê¸®¼Ò½º ±¸Á¶Ã¼
-    // ÇÏÀ§ ¸®¼Ò½º¸¦ ÃÊ±âÈ­ÇÏ±â À§ÇÑ µ¥ÀÌÅÍ ÁöÁ¤
-    // ÇöÀç´Â Å©±âÀü´Þ¿ë
-    // ³ªÁß¿¡ 2D 3D texture»ç¿ë½Ã SysMemPitch, SysMemSlicePitch°ªÀ» ³Ö¾îÁØ´Ù.
+    // ì´ˆê¸°í™”í•  ì •ë²„ ë²„í¼ ì„œë¸Œë¦¬ì†ŒìŠ¤ êµ¬ì¡°ì²´
+    // í•˜ìœ„ ë¦¬ì†ŒìŠ¤ë¥¼ ì´ˆê¸°í™”í•˜ê¸° ìœ„í•œ ë°ì´í„° ì§€ì •
+    // í˜„ìž¬ëŠ” í¬ê¸°ì „ë‹¬ìš©
+    // ë‚˜ì¤‘ì— 2D 3D textureì‚¬ìš©ì‹œ SysMemPitch, SysMemSlicePitchê°’ì„ ë„£ì–´ì¤€ë‹¤.
     D3D11_SUBRESOURCE_DATA vertexSubresource;
 
-    vertexSubresource.pSysMem = vertices;       // Àü¼ÛÇÒ µ¥ÀÌÅÍ Æ÷ÀÎÅÍ
-    vertexSubresource.SysMemPitch = 0;          // ´ÙÀ½ ÇàÀ¸·Î °¡±â À§ÇÑ ½Ã½ºÅÛ ¹ÙÀÌÆ® ¼ö
-    vertexSubresource.SysMemSlicePitch = 0;     // ´ÙÀ½ ¸éÀ¸·Î °¡±â À§ÇÑ ½Ã½ºÅÛ ¹ÙÀÌÆ® ¼ö
+    vertexSubresource.pSysMem = vertices;       // ì „ì†¡í•  ë°ì´í„° í¬ì¸í„°
+    vertexSubresource.SysMemPitch = 0;          // ë‹¤ìŒ í–‰ìœ¼ë¡œ ê°€ê¸° ìœ„í•œ ì‹œìŠ¤í…œ ë°”ì´íŠ¸ ìˆ˜
+    vertexSubresource.SysMemSlicePitch = 0;     // ë‹¤ìŒ ë©´ìœ¼ë¡œ ê°€ê¸° ìœ„í•œ ì‹œìŠ¤í…œ ë°”ì´íŠ¸ ìˆ˜
 
-    // Á¤Á¡¹öÆÛ »ý¼º
+    // ì •ì ë²„í¼ ìƒì„±
     hr = _device->CreateBuffer(
-        &bufferDesc,            // ¹öÆÛ Á¤º¸ ±¸Á¶Ã¼ Æ÷ÀÎÅÍ
-        &vertexSubresource,     // Á¤Á¡ ¼­ºê¸®¼Ò½º Æ÷ÀÎÅÍ
-        &_vertexBuffer         // ¸¸µé¾îÁø ¹öÆÛ ¸®¼Ò½º Æ÷ÀÎÅÍ¸¦ ¹ÞÀ» ÁÖ¼Ò
-    );
-    assert(SUCCEEDED(hr));
-
-    delete[] vertices;  // Á¤Á¡ ¹öÆÛ »ý¼ºÀÌ ¿Ï·áµÇ¾úÀ¸¹Ç·Î ¸Þ¸ð¸® ÇØÁ¦.
-
-
-    // »ó¼ö¹öÆÛ »ý¼º
-    D3D11_BUFFER_DESC constantBufferDesc;
-    constantBufferDesc.ByteWidth      = sizeof(constantBuffer);           // ¹öÆÛ Å©±â
-    constantBufferDesc.Usage          = D3D11_USAGE_DYNAMIC;              // GPU(ÀÐ±âÀü¿ë)¿Í CPU(¾²±â Àü¿ë)¿¡¼­ ¿¢¼¼½º ÇÒ ¼ö ÀÖ´Â ¸®¼Ò½º
-    constantBufferDesc.BindFlags      = D3D11_BIND_CONSTANT_BUFFER;       // »ó¼ö¹öÆÛ
-    constantBufferDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;           // CPU°¡ ÄÜÅÙÃ÷¸¦ º¯°æÇÒ ¼ö ÀÖµµ·Ï ¸®¼Ò½º¸¦ Àû¿ëÇÒ ¼ö ÀÖ¾î¾ß ÇÑ´Ù. D3D11_USAGE_DYNAMIC
-    constantBufferDesc.MiscFlags           = 0;                           // ¸®¼Ò½º ¿É¼Ç
-    constantBufferDesc.StructureByteStride = 0;                           // ÇÑ µ¥ÀÌÅÍ Æø 
-
-
-    hr = _device->CreateBuffer(
-        &constantBufferDesc,
-        NULL, 
-        &_constantBuffer
+        &bufferDesc,            // ë²„í¼ ì •ë³´ êµ¬ì¡°ì²´ í¬ì¸í„°
+        &vertexSubresource,     // ì •ì  ì„œë¸Œë¦¬ì†ŒìŠ¤ í¬ì¸í„°
+        &_vertexBuffer         // ë§Œë“¤ì–´ì§„ ë²„í¼ ë¦¬ì†ŒìŠ¤ í¬ì¸í„°ë¥¼ ë°›ì„ ì£¼ì†Œ
     );
     assert(SUCCEEDED(hr));
 
 
-    // GPU¿¡ ¼³Á¤°ªÀ» ²È¾ÆÁÜ.
-    // ÆÄÀÌÇÁ¶óÀÎ¿¡ Á¤Á¡ ¹öÆÛ ¼³Á¤
+    // íŒŒì´í”„ë¼ì¸ì— ì •ì  ë²„í¼ ì„¤ì •
     UINT stride = sizeof(vertex_t);
     UINT offset = 0;
 
     _deviceContext->IASetVertexBuffers(
-        0,                  // ½½·Ô¹øÈ£
-        1,                  // ¹öÆÛÀÇ °³¼ö
-        &_vertexBuffer,    // Á¤Á¡ ¹öÆÛ
-        &stride,            // Æø
-        &offset             // ½ÃÀÛÁ¡
+        0,                  // ìŠ¬ë¡¯ë²ˆí˜¸
+        1,                  // ë²„í¼ì˜ ê°œìˆ˜
+        &_vertexBuffer,     // ì •ì  ë²„í¼
+        &stride,            // í­
+        &offset             // ì‹œìž‘ì 
     );
 
 
-    // »ï°¢Çü ±×¸®´Â ¹æ¹ý ¼³Á¤
-    _deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+    // ì‚¼ê°í˜• ê·¸ë¦¬ëŠ” ë°©ë²• ì„¤ì •
+    _deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+    /////////////////////////
+    // ì¸ë±ìŠ¤ ë²„í¼ ë“¤ì–´ê°ˆ ê³³
+
+    /////////////////////////
+
+
+    /////////////////////////
+    // ìƒìˆ˜ ë²„í¼ ìƒì„± ë° ì´ˆê¸°í™”
+    // XMMatrixIdentity() : ë‹¨ìœ„í–‰ë ¬ ë°˜í™˜
+    s_constantBuffer.transform = XMMatrixIdentity();
+    //s_constantBuffer.scale = XMMatrixIdentity();
+
+
+
+
+    // ì›”ë“œ ë³€í™˜ í–‰ë ¬
+    s_constantBuffer.worldMatrix = XMMatrixIdentity();
+
+    //s_constantBuffer.worldMatrix = XMMatrixTranspose(s_constantBuffer.worldMatrix);
+
+    // ë·° ë³€í™˜ í–‰ë ¬
+    XMVECTOR eyePosiiton = XMVectorSet(0.0f, 0.5f, -20.0f, 0.0f);        // ì¹´ë©”ë¼ ìœ„ì¹˜
+    XMVECTOR focusPosition = XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f);       // ë°”ë¼ë³´ëŠ” ê³³
+    XMVECTOR upDirection = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);         // ìƒë°©(up) ë²¡í„°               
+
+
+    s_constantBuffer.viewMatrix = XMMatrixLookAtLH(
+        eyePosiiton,
+        focusPosition,
+        upDirection
+    );
+
+    s_constantBuffer.viewMatrix = XMMatrixTranspose(s_constantBuffer.viewMatrix);
+
+    // ì›ê·¼ íˆ¬ì˜ ë³€í™˜í–‰ë ¬ ì´ˆê¸°í™”
+    /*
+    XMMATRIX XM_CALLCONV XMMatrixPerspectiveFovLH(
+        [in] float FovAngleY,       ì„¸ë¡œê° í•„ë“œ ê°ë„(ë¼ë””ì•ˆ)
+        [in] float AspectRatio,     ë·°ê³µê°„ X:Yì˜ ê°€ë¡œì„¸ë¡œ ë¹„ìœ¨ / í™”ë©´ë¹„ ì¢…íš¡ë¹„
+        [in] float NearZ,           ê·¼í‰ë©´
+        [in] float FarZ             ì›í‰ë©´
+    ) noexcept;
+    */
+    s_constantBuffer.projectionMatrix = XMMatrixPerspectiveFovLH(
+        0.785f,
+        1.3f,
+        10,
+        1000
+    );
+
+    s_constantBuffer.projectionMatrix = XMMatrixTranspose(s_constantBuffer.projectionMatrix);
+
+
+
+
+
+
+    // ìƒìˆ˜ ë²„í¼ì— ëŒ€í•œ ì •ë³´ êµ¬ì¡°ì²´ ì´ˆê¸°í™”
+    // D3D11_BUFFER_DESC.MiscFalgs
+    // D3D11_BUFFER_DESCì˜ 
+    /*typedef enum D3D11_RESOURCE_MISC_FLAG {
+        D3D11_RESOURCE_MISC_GENERATE_MIPS = 0x1L,               í…ìŠ¤ì²˜ ë¦¬ì†ŒìŠ¤ì—ì„œ ID3D11DeviceContext::GenerateMips ë¥¼ ì‚¬ìš©í•˜ì—¬ MIP ë§µ ìƒì„±ì„ ì‚¬ìš©í•˜ë„ë¡ ì„¤ì •
+        D3D11_RESOURCE_MISC_SHARED = 0x2L,                      ë‘˜ ì´ìƒì˜ Direct3D ë””ë°”ì´ìŠ¤ ê°„ì— ë¦¬ì†ŒìŠ¤ ë°ì´í„° ê³µìœ ë¥¼ ì‚¬ìš©í•˜ë„ë¡ ì„¤ì •
+        D3D11_RESOURCE_MISC_TEXTURECUBE = 0x4L,
+        D3D11_RESOURCE_MISC_DRAWINDIRECT_ARGS = 0x10L,
+        D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS = 0x20L,
+        D3D11_RESOURCE_MISC_BUFFER_STRUCTURED = 0x40L,
+        D3D11_RESOURCE_MISC_RESOURCE_CLAMP = 0x80L,
+        D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX = 0x100L,
+        D3D11_RESOURCE_MISC_GDI_COMPATIBLE = 0x200L,
+        D3D11_RESOURCE_MISC_SHARED_NTHANDLE = 0x800L,
+        D3D11_RESOURCE_MISC_RESTRICTED_CONTENT = 0x1000L,
+        D3D11_RESOURCE_MISC_RESTRICT_SHARED_RESOURCE = 0x2000L,
+        D3D11_RESOURCE_MISC_RESTRICT_SHARED_RESOURCE_DRIVER = 0x4000L,
+        D3D11_RESOURCE_MISC_GUARDED = 0x8000L,
+        D3D11_RESOURCE_MISC_TILE_POOL = 0x20000L,
+        D3D11_RESOURCE_MISC_TILED = 0x40000L,
+        D3D11_RESOURCE_MISC_HW_PROTECTED = 0x80000L,
+        D3D11_RESOURCE_MISC_SHARED_DISPLAYABLE,
+        D3D11_RESOURCE_MISC_SHARED_EXCLUSIVE_WRITER,
+        D3D11_RESOURCE_MISC_NO_SHADER_ACCESS
+    };*/
+    // 
+    // 
+    //////////////////////////////
+    D3D11_BUFFER_DESC constantBufferDesc;
+    constantBufferDesc.ByteWidth = sizeof(constant_buffer_t); //sizeof(s_constantBuffer);
+    constantBufferDesc.Usage = D3D11_USAGE_DEFAULT;                                 // GPUì—ì„œ ì½ê¸°/ì“°ê¸° ê°€ëŠ¥ GPUê°€ ì½ê¸°ë§Œ í•˜ëŠ”í˜„ ìƒí™©ì—ì„œëŠ” IMMUTABLEì„ ì‚¬ìš©í•´ë„ ëœë‹¤. ëŒ€ì‹  CPUê°€ ACCESSí•˜ì§€ ëª»í•¨.
+    constantBufferDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;                      // ìƒìˆ˜ ë²„í¼ë¡œ ì‚¬ìš©
+    constantBufferDesc.CPUAccessFlags = 0;                                          // D3D11_CPU_ACCESS_WRITE, D3D11_CPU_ACCESS_READ 
+    constantBufferDesc.MiscFlags = 0;           
+    constantBufferDesc.StructureByteStride = sizeof(constant_buffer_t);             // ê° ìš”ì†Œë³„ ë°”ì´íŠ¸ í¬ê¸°
+
+    D3D11_SUBRESOURCE_DATA constantBufferSubresourceData;
+    constantBufferSubresourceData.pSysMem = &s_constantBuffer;                      // ì „ì†¡í•  ë°ì´í„° í¬ì¸í„°
+    constantBufferSubresourceData.SysMemPitch = 0;                                  // í…ìŠ¤ì²˜ì˜ í•œì¤„ ì‹œìž‘ë¶€í„° ë‹¤ìŒ ì¤„ ê¹Œì§€ì˜ ê±°ë¦¬(ë°”ì´íŠ¸) / 2D 3D í…ìŠ¤ì²˜ ë°ì´í„°ì—ë§Œ ì‚¬ìš© 
+    constantBufferSubresourceData.SysMemSlicePitch = 0;                             // ê¹Šì´ ìˆ˜ì¤€ì˜ ì‹œìž‘ë¶€í„° ë‹¤ìŒ ìˆ˜ì¤€ê¹Œì§€ì˜ ê±°ë¦¬(ë°”ì´íŠ¸) / 3D í…ìŠ¤ì²˜ ë°ì´í„°ì—ë§Œ ì‚¬ìš©
+
+    // ìƒìˆ˜ ë²„í¼ ìƒì„±
+    hr = _device->CreateBuffer(
+        &constantBufferDesc,
+        &constantBufferSubresourceData,
+        &_constantBuffer
+    );
+
+
+
+    // ì •ì  ì…°ì´ë”ì— ì„¤ì •
+    _deviceContext->VSSetConstantBuffers(
+        0,
+        1,
+        &_constantBuffer
+    );
+
+    // í”½ì…€ ì…°ì´ë”ì— ì„¤ì •
+    _deviceContext->PSSetConstantBuffers(
+        0,
+        1,
+        &_constantBuffer
+    );
+
+    /////////////////////////
 
     return hr;
 
@@ -440,26 +599,26 @@ HRESULT InitializeD3D11(HWND _hwnd)
 
 
 
-// ´õºí ¹öÆÛ¸µÀ» »ç¿ëÇÏ±â ¶§¹®¿¡ ¹é¹öÆÛ¿¡¼­ ±×·ÁÁø ³»¿ëÀ» ÇÁ·ÐÆ®¹öÆÛ·Î ¿Å±â´Â °ÍÀÌ ±âº» °³³ä. ¸Å ÇÁ·¹ÀÓ ÀÌ ÀÛ¾÷ÀÌ ¹Ýº¹µÈ´Ù.
+// ë”ë¸” ë²„í¼ë§ì„ ì‚¬ìš©í•˜ê¸° ë•Œë¬¸ì— ë°±ë²„í¼ì—ì„œ ê·¸ë ¤ì§„ ë‚´ìš©ì„ í”„ë¡ íŠ¸ë²„í¼ë¡œ ì˜®ê¸°ëŠ” ê²ƒì´ ê¸°ë³¸ ê°œë…. ë§¤ í”„ë ˆìž„ ì´ ìž‘ì—…ì´ ë°˜ë³µëœë‹¤.
 void Render()
 {
    
 
-    // ¹«¾ð°¡ ·»´õ¸µ ÀÛ¾÷ ÁøÇà....
+    // ë¬´ì–¸ê°€ ë Œë”ë§ ìž‘ì—… ì§„í–‰....
     float _clearColor[4] = { 0.5f, 0.5f, 1.0f, 1.0f };
 
-    // ·»´õÅ¸°Ù ºä ÃÊ±âÈ­ : ÀÌÀü ÇÁ·¹ÀÓ¿¡ ±×·ÁÁø ³»¿ë ÃÊ±âÈ­ ÀÛ¾÷
+    // ë Œë”íƒ€ê²Ÿ ë·° ì´ˆê¸°í™” : ì´ì „ í”„ë ˆìž„ì— ê·¸ë ¤ì§„ ë‚´ìš© ì´ˆê¸°í™” ìž‘ì—…
     _deviceContext->ClearRenderTargetView(
-        _renderTargetView.Get(),            // ´ë»ó ·»´õÅ¸°Ù ºä
-        _clearColor                         // Ã¤¿ï »ö»ó
+        _renderTargetView.Get(),            // ëŒ€ìƒ ë Œë”íƒ€ê²Ÿ ë·°
+        _clearColor                         // ì±„ìš¸ ìƒ‰ìƒ
     );
 
-    // ¼ÎÀÌ´õ ¼³Á¤
-    // ²ÀÁþÁ¡ ¼ÎÀÌ´õ¸¦ µð¹ÙÀÌ½º·Î ¼³Á¤.
+    // ì…°ì´ë” ì„¤ì •
+    // ê¼­ì§“ì  ì…°ì´ë”ë¥¼ ë””ë°”ì´ìŠ¤ë¡œ ì„¤ì •.
     _deviceContext->VSSetShader(
-        _vertexShader,     // ¼³Á¤ÇÒ Á¤Á¡ ¼ÎÀÌ´õ NULLÀ» Àü´ÞÇÏ¸é VS ÆÄÀÌÇÁ¶óÀÎ ´Ü°è°¡ ºñÈ°¼ºÈ­µÊ.
-        nullptr,            // HLSL Å¬·¡½º¸¦ Ä¸½¶È­ÇÏ´Â ÀÎÅÍÆäÀÌ½º Æ÷ÀÎÅÍ ¹è¿­
-        0                   // ¹è¿­ ±æÀÌ
+        _vertexShader,     // ì„¤ì •í•  ì •ì  ì…°ì´ë” NULLì„ ì „ë‹¬í•˜ë©´ VS íŒŒì´í”„ë¼ì¸ ë‹¨ê³„ê°€ ë¹„í™œì„±í™”ë¨.
+        nullptr,            // HLSL í´ëž˜ìŠ¤ë¥¼ ìº¡ìŠí™”í•˜ëŠ” ì¸í„°íŽ˜ì´ìŠ¤ í¬ì¸í„° ë°°ì—´
+        0                   // ë°°ì—´ ê¸¸ì´
     );
 
     _deviceContext->PSSetShader(
@@ -468,12 +627,58 @@ void Render()
         0
     );
 
-    // TRIANGLELISTÀÎ °æ¿ì
-// Á¤Á¡ÀÌ 5°³ÀÎ °æ¿ì¿¡´Â ÀÌÀü Á¤Á¡À» °¡Á®¿Í¼­ »ï°¢ÇüÀ» ±×¸®´Âµ¥
-// 4°³ÀÎ °æ¿ì¿¡´Â ¾Æ¿¹ ¸¶Áö¸· Á¤Á¡À» ¹«½ÃÇÏ´Âµ¥ ¿Ö ÀÌÀü Á¤Á¡ 2°³¸¦ »ç¿ëÇØ¼­ ±×¸®Áö¾Ê´Â°¡?
+
+
+
+    // ìƒìˆ˜ ë²„í¼ ê°’ ì—…ë°ì´íŠ¸
+    // ë³€í™˜ ê°€ì¤‘ì¹˜ ê³„ì‚° 
+
+    // íšŒì „
+    s_constantBuffer.transform *= XMMatrixRotationY(PI / 360);
+    s_constantBuffer.transform *= XMMatrixRotationX(PI / 360);
+
+    //s_constantBuffer.scale *= XMMatrixScaling(1.0f, 1.0f, 1.0f);
+
+     // GPUì—ì„œëŠ” ì—´ ë²¡í„° ê¸°ì¤€ì„ ê³„ì‚°í•˜ê¸° ë•Œë¬¸ì— DX í•¨ìˆ˜ë¡œ ë§Œë“  í–‰ ë²¡í„° ê¸°ì¤€ í–‰ë ¬ì„ ì „ì¹˜ ì‹œì¼œ ì—´ë²¡í„° ê¸°ì¤€ í–‰ë ¬ë¡œ ë§Œë“  í›„ ì „ì†¡.
+    XMMATRIX trTransform = XMMatrixTranspose(s_constantBuffer.transform);
+    //XMMATRIX trScale = XMMatrixTranspose(s_constantBuffer.scale);
+
+
+
+   
+    // UpdateSubresource
+    // ì…°ì´ë” ìƒìˆ˜ ë²„í¼ì˜ ê²½ìš° pDstBox ë¥¼ NULLë¡œ ì„¤ì •í•©ë‹ˆë‹¤. ì´ ë©”ì„œë“œë¥¼ ì‚¬ìš©í•˜ì—¬ ì…°ì´ë” ìƒìˆ˜ ë²„í¼ë¥¼ "ë¶€ë¶„ì ìœ¼ë¡œ ì—…ë°ì´íŠ¸í•  ìˆ˜ ì—†ìŠµë‹ˆë‹¤".
+    /*
+    void UpdateSubresource(
+        [in]           ID3D11Resource * pDstResource,            ëŒ€ìƒ ë¦¬ì†ŒìŠ¤ì— ëŒ€í•œ í¬ì¸í„°
+        [in]           UINT            DstSubresource,           ëŒ€ìƒ í•˜ìœ„ ë¦¬ì†ŒìŠ¤ë¥¼ ì‹ë³„í•˜ëŠ” ì¸ë±ìŠ¤ - ìž˜ ëª¨ë¥´ê² ìŒ
+        [in, optional] const D3D11_BOX * pDstBox,                ë¦¬ì†ŒìŠ¤ ë°ì´í„°ë¥¼ ë³µì‚¬í•  ëŒ€ìƒ í•˜ìœ„ ë¦¬ì†ŒìŠ¤ì˜ ë¶€ë¶„ì„ ì •ì˜í•˜ëŠ” ìƒìžì— ëŒ€í•œ í¬ì¸í„°.   - ìž˜ ëª¨ë¥´ê² ìŒ
+        [in]           const void* pSrcData,                     ë©”ëª¨ë¦¬ì˜ ì›ë³¸ ë°ì´í„°ì— ëŒ€í•œ í¬ì¸í„°
+        [in]           UINT            SrcRowPitch,              ì›ë³¸ ë°ì´í„°ì˜ í•œ í–‰ í¬ê¸°
+        [in]           UINT            SrcDepthPitch             ì›ë³¸ ë°ì´í„°ì˜ ê¹Šì´ ì¡°ê° 1ê°œ í¬ê¸°
+    );
+
+    UpdateSubresourceê°€ ë°˜í™˜ë˜ë©´ ë©”ì„œë“œê°€ ì›ëž˜ ì½˜í…ì¸ ë¥¼ ì´ë¯¸ ë³µì‚¬/ìŠ¤ëƒ…í–ˆê¸° ë•Œë¬¸ì— ì• í”Œë¦¬ì¼€ì´ì…˜ì€ pSrcDataê°€ ê°€ë¦¬í‚¤ëŠ” ë°ì´í„°ë¥¼ ìžìœ ë¡­ê²Œ ë³€ê²½í•˜ê±°ë‚˜ í•´ì œí•  ìˆ˜ ìžˆìŠµë‹ˆë‹¤.
+    */
+    // ìƒìˆ˜ë²„í¼ë¥¼ ì—…ë°ì´íŠ¸ í•˜ëŠ” ë°©ë²•ì—ëŠ” UpdateSubresourceì™€ Map/UnMap ì´ ìžˆë‹¤.
+    //
+    _deviceContext->UpdateSubresource(
+        _constantBuffer,
+        0,                  
+        nullptr,            // ì…°ì´ë” ìƒìˆ˜ë²„í¼ì¸ ê²½ìš° nullptrë¡œ 
+        &s_constantBuffer,
+        0,
+        0
+    );
+
+
+   /*
+   ê·¸ë¦¬ê¸° í˜¸ì¶œì— ëŒ€í•œ ê¼­ì§“ì  ë°ì´í„°ëŠ” ì¼ë°˜ì ìœ¼ë¡œ íŒŒì´í”„ë¼ì¸ì— ë°”ì¸ë”©ëœ ê¼­ì§“ì  ë²„í¼ì—ì„œ ê°€ì ¸ì˜µë‹ˆë‹¤.
+    íŒŒì´í”„ë¼ì¸ì— ë°”ì¸ë”©ëœ ê¼­ì§“ì  ë²„í¼ê°€ ì—†ë”ë¼ë„ SV_VertexID ì‹œìŠ¤í…œ ê°’ ì˜ë¯¸ ì²´ê³„ë¥¼ ì‚¬ìš©í•˜ì—¬ ëŸ°íƒ€ìž„ì´ ì²˜ë¦¬ ì¤‘ì¸ í˜„ìž¬ ê¼­ì§“ì ì„ í™•ì¸í•˜ì—¬ ê¼­ì§“ì  ì…°ì´ë”ì—ì„œ ê³ ìœ í•œ ê¼­ì§“ì  ë°ì´í„°ë¥¼ ìƒì„±í•  ìˆ˜ ìžˆìŠµë‹ˆë‹¤.
+   */ 
     _deviceContext->Draw(
-        3,                      // ±×¸± Á¤Á¡ °³¼ö
-        0                       // ½ÃÀÛ ¿ÀÇÁ¼Â
+        36,                      // ê·¸ë¦´ ì •ì  ê°œìˆ˜
+        0                       // ì‹œìž‘ ì˜¤í”„ì…‹
     );
 
 
@@ -485,163 +690,106 @@ void Render()
     /* 
     * 
     SyncInterval:
-    swapChainDesc.SwapEffect°¡
-    DXGI_SWAP_EFFECT_DISCARD ¶Ç´Â DXGI_SWAP_EFFECT_SEQUENTIALÀÇ °æ¿ì
-    0   - ÇÁ·¹Á¨Å×ÀÌ¼ÇÀÌ Áï½Ã ¹ß»ýÇÏ¸ç µ¿±âÈ­°¡ ¾ø½À´Ï´Ù.
-    1~4 - n¹øÂ° ¼¼·Î °ø¹é ÀÌÈÄ¿¡ ÇÁ·¹Á¨Å×ÀÌ¼ÇÀ» µ¿±âÈ­ÇÕ´Ï´Ù.
+    swapChainDesc.SwapEffectê°€
+    DXGI_SWAP_EFFECT_DISCARD ë˜ëŠ” DXGI_SWAP_EFFECT_SEQUENTIALì˜ ê²½ìš°
+    0   - í”„ë ˆì  í…Œì´ì…˜ì´ ì¦‰ì‹œ ë°œìƒí•˜ë©° ë™ê¸°í™”ê°€ ì—†ìŠµë‹ˆë‹¤.
+    1~4 - në²ˆì§¸ ì„¸ë¡œ ê³µë°± ì´í›„ì— í”„ë ˆì  í…Œì´ì…˜ì„ ë™ê¸°í™”í•©ë‹ˆë‹¤.
 
-    DXGI_SWAP_EFFECT_FLIP_SEQUENTIALÀÎ °æ¿ì
-    0   - ÀÌÀü¿¡ Á¦°øµÈ ÇÁ·¹ÀÓÀÇ ³²Àº ½Ã°£À» Ãë¼ÒÇÏ°í ÃÖ½Å ÇÁ·¹ÀÓÀÌ ´ë±â ÁßÀÎ °æ¿ì ÀÌ ÇÁ·¹ÀÓÀ» »èÁ¦ÇÕ´Ï´Ù.
-    1~4 - n °³ ÀÌ»óÀÇ ¼¼ ·Î °ø¹é¿¡ ´ëÇØ ÇÁ·¹Á¨Å×ÀÌ¼ÇÀ» µ¿±âÈ­ÇÕ´Ï´Ù.
+    DXGI_SWAP_EFFECT_FLIP_SEQUENTIALì¸ ê²½ìš°
+    0   - ì´ì „ì— ì œê³µëœ í”„ë ˆìž„ì˜ ë‚¨ì€ ì‹œê°„ì„ ì·¨ì†Œí•˜ê³  ìµœì‹  í”„ë ˆìž„ì´ ëŒ€ê¸° ì¤‘ì¸ ê²½ìš° ì´ í”„ë ˆìž„ì„ ì‚­ì œí•©ë‹ˆë‹¤.
+    1~4 - n ê°œ ì´ìƒì˜ ì„¸ ë¡œ ê³µë°±ì— ëŒ€í•´ í”„ë ˆì  í…Œì´ì…˜ì„ ë™ê¸°í™”í•©ë‹ˆë‹¤.
     */
 
-    // ¹é¹öÆÛ¿¡ ÀÖ´Â µ¥ÀÌÅÍ¸¦ ÇÁ·ÐÆ® ¹öÆÛ·Î ÀÌµ¿
+    // ë°±ë²„í¼ì— ìžˆëŠ” ë°ì´í„°ë¥¼ í”„ë¡ íŠ¸ ë²„í¼ë¡œ ì´ë™
     _swapChain->Present(
-        1,          // 1¹øÂ° ¼¼·Î °ø¹é ÀÌÈÄ¿¡ ÇÁ·¹Á¨Å×ÀÌ¼Ç µ¿±âÈ­.
-        0           // Ãß°¡ ¿É¼Ç 
+        1,          // VSync ì‚¬ìš©( 1ì´ë©´ ëª¨ë‹ˆí„°ì˜ ìˆ˜ì§ë™ê¸°í™”ì— ë§žì¶° ë²„í¼ë¥¼ êµì²´, 0ì´ë©´ ì¦‰ì‹œêµì²´)
+        0           // ì¶”ê°€ ì˜µì…˜ 
     );
 }
 
 
 
-// °´Ã¼ ÇØÁ¦ ÇÔ¼ö
+// ê°ì²´ í•´ì œ í•¨ìˆ˜
 void Cleanup()                                         
 {
-    if (_renderTargetView) _renderTargetView->Release();            // ·»´õ Å¸°Ù ºä ÇØÁ¦
-    if (_swapChain) _swapChain->Release();                          // swap chain ÇØÁ¦
-    if (_deviceContext) _deviceContext->Release();                  // GPU ÄÁÅØ½ºÆ® ÇØÁ¦
-    if (_device) _device->Release();                                // GPU ÀåÄ¡ ÇØÁ¦
-    
-    if (_vertexBuffer) _vertexBuffer->Release();                    // Á¤Á¡ ¹öÆÛ 
-    if (_constantBuffer) _constantBuffer->Release();                // »ó¼ö ¹öÆÛ
-    if (_vertexShader) _vertexShader->Release();                    // Á¤Á¡ ¼ÎÀÌ´õ
-    if (_pixelShader) _pixelShader->Release();                      // ÇÈ¼¿ ¼ÎÀÌ´õ
-}
+    // D3D ê¸°ë³¸ ë Œë”ë§ ê°ì²´ (ë Œë” íƒ€ê²Ÿ, ìŠ¤ì™‘ì²´ì¸, ìž¥ì¹˜ ë¬¸ë§¥, ìž¥ì¹˜)
+    if (_renderTargetView) _renderTargetView->Release();          // ë Œë” íƒ€ê²Ÿ ë·° í•´ì œ
+    if (_swapChain) _swapChain->Release();                        // swap chain í•´ì œ
+    if (_deviceContext) _deviceContext->Release();                // GPU ì»¨í…ìŠ¤íŠ¸ í•´ì œ
+    if (_device) _device->Release();                              // GPU ìž¥ì¹˜ í•´ì œ
 
-// »ó¼ö¹öÆÛ °ª °»½Å
-bool SetShaderParameters(
-    ID3D11DeviceContext* _deviceContext,
-    XMMATRIX worldMatrix,
-    XMMATRIX viewMatrix,
-    XMMATRIX projectionMatrix
-)
-{
-    HRESULT hr;
-    D3D11_MAPPED_SUBRESOURCE mappedResource;
-   /* 
-   typedef struct D3D11_MAPPED_SUBRESOURCE {
-        void* pData;                // µ¥ÀÌÅÍ¿¡ ´ëÇÑ Æ÷ÀÎÅÍ D3D_FEATURE_LEVEL_10_0 ÀÌ»óÀÇ °æ¿ì 16¹ÙÀÌÆ®¿¡ ¸ÂÃçÁö°í ¹Ì¸¸ÀÎ °æ¿ì¿¡´Â 4¹ÙÀÌÆ®·Î ¸ÂÃçÁü.
-        UINT RowPitch;              // µ¥ÀÌÅÍÀÇ Çà  
-        UINT DepthPitch;            // µ¥ÀÌÅÍÀÇ ±íÀÌ
-    } D3D11_MAPPED_SUBRESOURCE;
-    */
-    constantBuffer* dataPtr;
+    // ë²„í¼
+    if (_vertexBuffer) _vertexBuffer->Release();                  // ì •ì  ë²„í¼ í•´ì œ
+    if (_constantBuffer) _constantBuffer->Release();              // ìƒìˆ˜ ë²„í¼ í•´ì œ
 
-    unsigned int bufferNumber;
-
-    /*
-    Áö¿¬µÈ ÄÁÅØ½ºÆ®¿¡¼­ Map À» È£ÃâÇÏ´Â °æ¿ì 
-    D3D11_MAP_WRITE_DISCARD, D3D11_MAP_WRITE_NO_OVERWRITE ¶Ç´Â µÑ ´Ù MapType ¸Å°³ º¯¼ö¿¡¸¸ Àü´ÞÇÒ ¼ö ÀÖ½À´Ï´Ù.
-    ´Ù¸¥ D3D11_MAP Çü½ÄÀÇ °ªÀº Áö¿¬µÈ ÄÁÅØ½ºÆ®¿¡¼­ Áö¿øµÇÁö ¾Ê½À´Ï´Ù.
-    */
-
-    // »ó¼ö¹öÆÛ¸¦ Àá±Å ¼öÁ¤ÇÒ ¼ö ÀÖµµ·Ï ÇÑ´Ù.
-    // ÇÏÀ§ ¸®¼Ò½º¿¡ Æ÷ÇÔµÈ µ¥ÀÌÅÍ¿¡ ´ëÇÑ Æ÷ÀÎÅÍ¸¦ °¡Á®¿À°í ÇØ´ç ÇÏÀ§¸®¼Ò½º¿¡ ´ëÇÑ GPU ¾×¼¼½º¸¦ °ÅºÎÇÑ´Ù.
-    hr = _deviceContext->Map(
-        _constantBuffer,            // ID3D11Resource ÀÎÅÍÆäÀÌ½º¿¡ ´ëÇÑ Æ÷ÀÎÅÍ (»ý¼ºÈÄ ÀúÀåÇØµÐ »ó¼ö ¹öÆÛ)
-        0,                          // ÇÏÀ§ ¸®¼Ò½ºÀÇ ÀÎµ¦½º ¹øÈ£
-        D3D11_MAP_WRITE_DISCARD,    // ¸®¼Ò½º¿¡ ´ëÇÑ CPUÀÇ ÀÐ±â ¹× ¾²±â ±ÇÇÑÀ» ÁöÁ¤ÇÏ´Â D3D11_MAP Çü½ÄÀÇ °ª. ÇöÀç´Â ¾²±â¿ëÀ» ¸ÅÇÎ -> ¸®¼Ò½º°¡ ¾²±â ¾×¼¼½º ±ÇÇÑÀ¸·Î ¸¸µé¾îÁ³¾î¾ß ÇÑ´Ù D3D11_CPU_ACCESS_WRITE.
-        0,                          // GPU°¡ »ç¿ëÁßÀÏ ¶§ CPU°¡ ¼öÇàÇÏ´Â ÀÛ¾÷À» ÁöÁ¤ÇÏ´Â ÇÃ·¡±×.
-        &mappedResource             // D3D11_MAPPED_SUBRESOURCE¿¡ ´ëÇÑ Æ÷ÀÎÅÍ
-    );
-    assert(SUCCEEDED(hr));
-
-    // »ó¼ö¹öÆÛ ³»ºÎ µ¥ÀÌÅÍ¿¡ ´ëÇÑ Æ÷ÀÎÅÍ¸¦ ¾ò´Â´Ù.
-    dataPtr = (constantBuffer*)mappedResource.pData;
-
-    // »ó¼ö¹öÆÛ ¾ÈÀ¸·Î Çà·ÄµéÀ» º¹»çÇÑ´Ù.
-    dataPtr->world = worldMatrix;
-    dataPtr->view = viewMatrix;
-    dataPtr->projection = projectionMatrix;
-
-    // »ó¼ö¹öÆÛ¿¡ ´ëÇÑ Àá±ÝÀ» Ç¬´Ù.
-    _deviceContext->Unmap(_constantBuffer, 0);
-
-    // Á¤Á¡ ¼ÎÀÌ´õÀÇ »ó¼ö¹öÆÛ À§Ä¡ ¼³Á¤
-    bufferNumber = 0;
-
-    // ¾÷µ¥ÀÌÆ®µÈ »ó¼ö ¹öÆÛ¸¦ Á¤Á¡ ¼ÎÀÌ´õ¿¡ ¼³Á¤
-    _deviceContext->VSSetConstantBuffers(bufferNumber, 1, &_constantBuffer);
-
-    return true;
+    // ì…°ì´ë”
+    if (_vertexShader) _vertexShader->Release();                  // ì •ì  ì…°ì´ë” í•´ì œ
+    if (_pixelShader) _pixelShader->Release();                    // í”½ì…€ ì…°ì´ë” í•´ì œ
 }
 
 
 
 
-// À©µµ¿ì ¸Þ½ÃÁö Ã³¸® ÇÔ¼ö
+
+
+// ìœˆë„ìš° ë©”ì‹œì§€ ì²˜ë¦¬ í•¨ìˆ˜
 LRESULT CALLBACK WndProc(
-    HWND hwnd,              // À©µµ¿ì ÇÚµé
-    UINT msg,               // ¸Þ½ÃÁö ÄÚµå
-    WPARAM wParam,          // ¸Þ½ÃÁö¿¡ ´ëÇÑ Ãß°¡ Á¤º¸(Å°º¸µå, ¸¶¿ì½º Å¬¸¯ µî)
-    LPARAM lParam           // ¸Þ½ÃÁö¿¡ ´ëÇÑ Ãß°¡ Á¤º¸
+    HWND hwnd,              // ìœˆë„ìš° í•¸ë“¤
+    UINT msg,               // ë©”ì‹œì§€ ì½”ë“œ
+    WPARAM wParam,          // ë©”ì‹œì§€ì— ëŒ€í•œ ì¶”ê°€ ì •ë³´(í‚¤ë³´ë“œ, ë§ˆìš°ìŠ¤ í´ë¦­ ë“±)
+    LPARAM lParam           // ë©”ì‹œì§€ì— ëŒ€í•œ ì¶”ê°€ ì •ë³´
 )
 {
-    switch (msg)                    // ¸Þ½ÃÁö¿¡ µû¶ó Ã³¸®ÇÒ ÀÛ¾÷ÀÌ ´Þ¶óÁü
+    switch (msg)                    // ë©”ì‹œì§€ì— ë”°ë¼ ì²˜ë¦¬í•  ìž‘ì—…ì´ ë‹¬ë¼ì§
     {
-    case WM_DESTROY:                // À©µµ¿ì°¡ ÆÄ±«µÉ¶§ ¹ß»ýÇÏ´Â ¸Þ½ÃÁö
-        Cleanup();                  // D3D11¿¡¼­ »ç¿ëÇÑ ¸®¼Ò½º ÇØÁ¦(GPU ¸®¼Ò½º Á¤¸® ¸Þ¸ð¸® ´©¼ö ¹æÁö)
-        PostQuitMessage(0);         // ¸Þ½ÃÁö ·çÇÁ¿¡ WM_QUIT ¸Þ½ÃÁö¸¦ º¸³»¼­ ÇÁ·Î±×·¥ Á¾·á¸¦ ¾Ë¸®´Â ÇÔ¼ö
+    case WM_DESTROY:                // ìœˆë„ìš°ê°€ íŒŒê´´ë ë•Œ ë°œìƒí•˜ëŠ” ë©”ì‹œì§€
+        Cleanup();                  // D3D11ì—ì„œ ì‚¬ìš©í•œ ë¦¬ì†ŒìŠ¤ í•´ì œ(GPU ë¦¬ì†ŒìŠ¤ ì •ë¦¬ ë©”ëª¨ë¦¬ ëˆ„ìˆ˜ ë°©ì§€)
+        PostQuitMessage(0);         // ë©”ì‹œì§€ ë£¨í”„ì— WM_QUIT ë©”ì‹œì§€ë¥¼ ë³´ë‚´ì„œ í”„ë¡œê·¸ëž¨ ì¢…ë£Œë¥¼ ì•Œë¦¬ëŠ” í•¨ìˆ˜
         return 0;                   // 
     }
 
 
-    // ±âº» À©µµ¿ì ÇÁ·Î½ÃÀú¸¦ È£ÃâÇÏ¿© Ã³¸®µÇÁö ¾ÊÀº ¸Þ½ÃÁö¸¦ Ã³¸®
-    // °³¹ßÀÚ°¡ Á÷Á¢ Ã³¸®ÇÏÁö ¾ÊÀº ¸Þ½ÃÁö´Â ¿î¿µÃ¼Á¦°¡ ±âº»ÀûÀ¸·Î Ã³¸®ÇÏµµ·Ï ÇÏ´Â ÇÔ¼ö
+    // ê¸°ë³¸ ìœˆë„ìš° í”„ë¡œì‹œì €ë¥¼ í˜¸ì¶œí•˜ì—¬ ì²˜ë¦¬ë˜ì§€ ì•Šì€ ë©”ì‹œì§€ë¥¼ ì²˜ë¦¬
+    // ê°œë°œìžê°€ ì§ì ‘ ì²˜ë¦¬í•˜ì§€ ì•Šì€ ë©”ì‹œì§€ëŠ” ìš´ì˜ì²´ì œê°€ ê¸°ë³¸ì ìœ¼ë¡œ ì²˜ë¦¬í•˜ë„ë¡ í•˜ëŠ” í•¨ìˆ˜
     return DefWindowProc(
-        hwnd,       // ÇÚµé
-        msg,        // ¸Þ½ÃÁö ÄÚµå
+        hwnd,       // í•¸ë“¤
+        msg,        // ë©”ì‹œì§€ ì½”ë“œ
         wParam, 
         lParam
     );
 }
 
 
-// À©µµ¿ì ¾ÖÇÃ¸®ÄÉÀÌ¼Ç ÁøÀÔÁ¡ ÇÔ¼ö
+// ìœˆë„ìš° ì• í”Œë¦¬ì¼€ì´ì…˜ ì§„ìž…ì  í•¨ìˆ˜
 int WINAPI wWinMain(
-    HINSTANCE hInstance,        // ÇÁ·Î±×·¥ ÀÎ½ºÅÏ½º ÇÚµé
-    HINSTANCE,                  // ÀÌÀü ÀÎ½ºÅÏ½º ÇÚµé - 16ºñÆ® Windows¿¡¼­¸¸ »ç¿ëµÆ¾úÀ½, ÀÌÁ¦´Â Ç×»ó 0
-    PWSTR,                      // ¸í·ÉÁÙ ÀÎ¼ö       
-    int nCmdShow                // Ã¢ÀÇ ÃÊ±â Ç¥½Ã¹æ¹ýÀ» ³ªÅ¸³»´Â Á¤¼ö (ex: SW_SHOW, SW_HIDE µî)
+    HINSTANCE hInstance,        // í”„ë¡œê·¸ëž¨ ì¸ìŠ¤í„´ìŠ¤ í•¸ë“¤
+    HINSTANCE,                  // ì´ì „ ì¸ìŠ¤í„´ìŠ¤ í•¸ë“¤ - 16ë¹„íŠ¸ Windowsì—ì„œë§Œ ì‚¬ìš©ëì—ˆìŒ, ì´ì œëŠ” í•­ìƒ 0
+    PWSTR,                      // ëª…ë ¹ì¤„ ì¸ìˆ˜       
+    int nCmdShow                // ì°½ì˜ ì´ˆê¸° í‘œì‹œë°©ë²•ì„ ë‚˜íƒ€ë‚´ëŠ” ì •ìˆ˜ (ex: SW_SHOW, SW_HIDE ë“±)
 )
 {
-    // À©µµ¿ì Å¬·¡½º ±¸Á¶Ã¼ 
+    // ìœˆë„ìš° í´ëž˜ìŠ¤ êµ¬ì¡°ì²´ 
     /*typedef struct tagWNDCLASSA {
-        UINT      style;            // Å¬·¡½º ½ºÅ¸ÀÏ : »ý¼ºµÉ À©µµ¿ìÀÇ Æ¯¼º
-        WNDPROC   lpfnWndProc;      // Ã¢ ÇÁ·Î½ÃÀú¿¡ ´ëÇÑ Æ÷ÀÎÅÍ
-        int       cbClsExtra;       // Ã¢ Å¬·¡½º ±¸Á¶ ´ÙÀ½¿¡ ÇÒ´çÇÒ Ãß°¡ ¹ÙÀÌÆ® ¼ö
-        int       cbWndExtra;       // Ã¢ ÀÎ½ºÅÏ½º ´ÙÀ½¿¡ ÇÒ´çÇÒ Ãß°¡ ¹ÙÀÌÆ® ¼ö
-        HINSTANCE hInstance;        // Å¬·¡½ºÀÇ Ã¢ ÇÁ·Î½ÃÀú°¡ Æ÷ÇÔµÈ ÀÎ½ºÅÏ½º¿¡ ´ëÇÑ ÇÚµé
-        HICON     hIcon;            // Å¬·¡½º ¾ÆÀÌÄÜ¿¡ ´ëÇÑ ÇÚµé / NULL°æ¿ì ½Ã½ºÅÛ¿¡¼­ ±âº» ¾ÆÀÌÄÜÀ» Á¦°øÇÑ´Ù.
-        HCURSOR   hCursor;          // Å¬·¡½º Ä¿¼­¿¡ ´ëÇÑ ÇÚµé /  NULL°æ¿ì ¸¶¿ì½º°¡ ÀÀ¿ë ÇÁ·Î±×·¥ÀÇ Ã¢À¸·Î ÀÌµ¿ÇÒ ¶§¸¶´Ù ¾ÖÇÃ¸®ÄÉÀÌ¼Ç¿¡¼­ Ä¿¼­ ¸ð¾çÀ» ¸í½ÃÀûÀ¸·Î ¼³Á¤ÇØ¾ß ÇÑ´Ù.
-        HBRUSH    hbrBackground;    // Å¬·¡½º ¹è°æ ºê·¯½Ã¿¡ ´ëÇÑ ÇÚµé / ¹è°æÀ» ±×¸®´Âµ¥ »ç¿ëÇÒ ½ÇÁ¦ ºê·¯½Ã¿¡ ´ëÇÑ ÇÚµéÀÌ°Å³ª »ö ÀÏ¼ö ÀÖ´Ù. »öÀÎ °æ¿ì HBRUSH Çü½ÄÁß ÇÏ³ª·Î º¯È¯ÇØ¾ßÇÑ´Ù. COLOR_ACTIVEBORDER, COLOR_HIGHLIGHT, COLOR_MENU, COLOR_WINDOW µî.. 
-        LPCSTR    lpszMenuName;     // Å¬·¡½º ¸Þ´ºÀÇ ¸®¼Ò½º ÀÌ¸§ / NULL°æ¿ì ÀÌ Å¬·¡½º¿¡ ¼ÓÇÑ Ã¢¿¡´Â ±âº» ¸Þ´º°¡ ¾ø´Ù.
-        LPCSTR    lpszClassName;    // ¹®ÀÚ¿­ÀÎ °æ¿ì Ã¢ Å¬·¡½º ÀÌ¸§À» ÁöÁ¤. ÃÖ´ë ±æÀÌ 256
+        UINT      style;
+        WNDPROC   lpfnWndProc;
+        int       cbClsExtra;
+        int       cbWndExtra;
+        HINSTANCE hInstance;
+        HICON     hIcon;
+        HCURSOR   hCursor;
+        HBRUSH    hbrBackground;
+        LPCSTR    lpszMenuName;
+        LPCSTR    lpszClassName;
     } WNDCLASSA, * PWNDCLASSA, * NPWNDCLASSA, * LPWNDCLASSA;*/
 
     WNDCLASS wc = {};    
     ZeroMemory(&wc, sizeof(wc));
 
-    //wc.hbrBackground = COLOR_MENU;
-    //wc.style = CS_DROPSHADOW;
-    //wc.lpszMenuName = L"HELLOW";
-    
-    wc.lpfnWndProc = WndProc;           // À©µµ¿ì ÇÁ·Î½ÃÀú ÇÔ¼ö Æ÷ÀÎÅÍ (À©µµ¿ì ¸Þ½ÃÁö¸¦ Ã³¸®ÇÏ´Â ÇÔ¼ö)
-    wc.hInstance = hInstance;           // ÇÁ·Î±×·¥ ÀÎ½ºÅÏ½º ÇÚµé
-    wc.lpszClassName = L"Infinite";     // À©µµ¿ì Å¬·¡½º ÀÌ¸§
-    
+    wc.lpfnWndProc = WndProc;           // ìœˆë„ìš° í”„ë¡œì‹œì € í•¨ìˆ˜ í¬ì¸í„° (ìœˆë„ìš° ë©”ì‹œì§€ë¥¼ ì²˜ë¦¬í•˜ëŠ” í•¨ìˆ˜)
+    wc.hInstance = hInstance;           // í”„ë¡œê·¸ëž¨ ì¸ìŠ¤í„´ìŠ¤ í•¸ë“¤
+    wc.lpszClassName = L"Infinite";     // ìœˆë„ìš° í´ëž˜ìŠ¤ ì´ë¦„
 
-    RegisterClass(&wc);                 // À©µµ¿ì Å¬·¡½º¸¦ µî·ÏÇÏ´Â ÇÔ¼ö 
+    RegisterClass(&wc);                 // ìœˆë„ìš° í´ëž˜ìŠ¤ë¥¼ ë“±ë¡í•˜ëŠ” í•¨ìˆ˜ 
 
 
     /*HWND CreateWindowA(
@@ -657,13 +805,13 @@ int WINAPI wWinMain(
         [in, optional] HINSTANCE hInstance,
         [in, optional] LPVOID    lpParam
     );*/
-    // À©µµ¿ì »ý¼ºÇÔ¼ö
+    // ìœˆë„ìš° ìƒì„±í•¨ìˆ˜
 
 
 
 
     /////////////////////////////
-    // À©µµ¿ì Ã¢ Áß¾Ó Á¤·Ä °è»ê
+    // ìœˆë„ìš° ì°½ ì¤‘ì•™ ì •ë ¬ ê³„ì‚°
     int monitorWidth = 1920;
     int monitorHeight = 1080;
 
@@ -676,54 +824,54 @@ int WINAPI wWinMain(
 
 
     HWND hwnd = CreateWindow(
-        L"Infinite",                // À©µµ¿ì Å¬·¡½º ÀÌ¸§(Register¿¡¼­ µî·ÏÇÑ ÀÌ¸§  wc.lpszClassName 
-        L"Infinite : DX11 Study",              // À©µµ¿ìÀÇ Á¦¸ñ(»ó´Ü¿¡ Ç¥½ÃµÇ´Â ÅØ½ºÆ®)
-        WS_OVERLAPPEDWINDOW,        // À©µµ¿ì ½ºÅ¸ÀÏ (WS_OVERLAPPEDWINDOW´Â ÀÏ¹ÝÀûÀÎ Ã¢ ¸ð¾ç
-        initWinPosx,                        // ¸ð´ÏÅÍ ±âÁØ À©µµ¿ìÀÇ ÃÊ±â X À§Ä¡
-        initWinPosy,                        // ¸ð´ÏÅÍ ±âÁØ À©µµ¿ìÀÇ ÃÊ±â Y À§Ä¡
-        winWidth,                   // À©µµ¿ìÀÇ ³Êºñ
-        winHeight,                  // À©µµ¿ìÀÇ ³ôÀÌ
-        nullptr,                    // ºÎ¸ð À©µµ¿ì ÇÚµé
-        nullptr,                    // ¸Þ´º ÇÚµé
-        hInstance,                  // ÇÁ·Î±×·¥ ÀÎ½ºÅÏ½º ÇÚµé
-        nullptr                     // Ãß°¡ ¸Å°³º¯¼ö
+        L"Infinite",                // ìœˆë„ìš° í´ëž˜ìŠ¤ ì´ë¦„(Registerì—ì„œ ë“±ë¡í•œ ì´ë¦„  wc.lpszClassName 
+        L"Infinite : DX11 Study",              // ìœˆë„ìš°ì˜ ì œëª©(ìƒë‹¨ì— í‘œì‹œë˜ëŠ” í…ìŠ¤íŠ¸)
+        WS_OVERLAPPEDWINDOW,        // ìœˆë„ìš° ìŠ¤íƒ€ì¼ (WS_OVERLAPPEDWINDOWëŠ” ì¼ë°˜ì ì¸ ì°½ ëª¨ì–‘
+        initWinPosx,                        // ëª¨ë‹ˆí„° ê¸°ì¤€ ìœˆë„ìš°ì˜ ì´ˆê¸° X ìœ„ì¹˜
+        initWinPosy,                        // ëª¨ë‹ˆí„° ê¸°ì¤€ ìœˆë„ìš°ì˜ ì´ˆê¸° Y ìœ„ì¹˜
+        winWidth,                   // ìœˆë„ìš°ì˜ ë„ˆë¹„
+        winHeight,                  // ìœˆë„ìš°ì˜ ë†’ì´
+        nullptr,                    // ë¶€ëª¨ ìœˆë„ìš° í•¸ë“¤
+        nullptr,                    // ë©”ë‰´ í•¸ë“¤
+        hInstance,                  // í”„ë¡œê·¸ëž¨ ì¸ìŠ¤í„´ìŠ¤ í•¸ë“¤
+        nullptr                     // ì¶”ê°€ ë§¤ê°œë³€ìˆ˜
     );
 
-    ShowWindow(hwnd, nCmdShow);     // À©µµ¿ì¸¦ È­¸é¿¡ Ç¥½ÃÇÏ´Â ÇÔ¼ö
-                                    // nCmdShow ´Â Ã¢ÀÇ ÃÊ±â Ç¥½Ã ¹æ¹ýÀ» ³ªÅ¸³¿.
+    ShowWindow(hwnd, nCmdShow);     // ìœˆë„ìš°ë¥¼ í™”ë©´ì— í‘œì‹œí•˜ëŠ” í•¨ìˆ˜
+                                    // nCmdShow ëŠ” ì°½ì˜ ì´ˆê¸° í‘œì‹œ ë°©ë²•ì„ ë‚˜íƒ€ëƒ„.
 
-
-    // ¿Ö S_OK°¡ ³Ñ¾î¿À´Âµ¥ °É¸®Áö¾Ê°í ³Ñ¾î°¡´Â°¡? ¹Ý´ë·Î Àû¿ëµÇ´Â °ÍÃ³·³ º¸ÀÓ.
-    // S_OK	    0x0	¼º°ø.         0 false
-    // S_FALSE	0x1	¼º°ø.         1 true  ¶ó¼­?
+    // ì™œ S_OKê°€ ë„˜ì–´ì˜¤ëŠ”ë° ê±¸ë¦¬ì§€ì•Šê³  ë„˜ì–´ê°€ëŠ”ê°€? ë°˜ëŒ€ë¡œ ì ìš©ë˜ëŠ” ê²ƒì²˜ëŸ¼ ë³´ìž„.
+    // S_OK	    0x0	ì„±ê³µ.         0 false
+    // S_FALSE	0x1	ì„±ê³µ.         1 true  ë¼ì„œ?
     // 
-    // ¸Þ¼­µå°¡ ´Ù¸¥ ¼º°ø ÄÚµå¸¦ ¹ÝÈ¯ÇÒ ¼ö ÀÖÀ¸¹Ç·Î Ç×»ó SUCCEEDED ¶Ç´Â FAILED ¸ÅÅ©·Î·Î ¿À·ù¸¦ Å×½ºÆ®ÇÏ´Â°Ô ÁÁ´Ù.
+    // ë©”ì„œë“œê°€ ë‹¤ë¥¸ ì„±ê³µ ì½”ë“œë¥¼ ë°˜í™˜í•  ìˆ˜ ìžˆìœ¼ë¯€ë¡œ í•­ìƒ SUCCEEDED ë˜ëŠ” FAILED ë§¤í¬ë¡œë¡œ ì˜¤ë¥˜ë¥¼ í…ŒìŠ¤íŠ¸í•˜ëŠ”ê²Œ ì¢‹ë‹¤.
     // FAILED(InitializeD3D11(hwnd))
     // SUCCEEDED(InitializeD3D11(hwnd))
-    if (FAILED(InitializeD3D11(hwnd)))     // Direct3D11 ÃÊ±âÈ­ ½ÇÇà
+
+    if (FAILED(InitializeD3D11(hwnd)))     // Direct3D11 ì´ˆê¸°í™” ì‹¤í–‰
         return E_FAIL;     
 
-    MSG msg = {};                   // À©µµ¿ì ¸Þ½ÃÁö¸¦ ÀúÀåÇÏ´Â ±¸Á¶Ã¼ (À©µµ¿ì ¸Þ½ÃÁö ·çÇÁ¿¡¼­ ¸Þ½ÃÁö¸¦ ¹Þ¾Æ¼­ Ã³¸®ÇÏ´Âµ¥ »ç¿ë)
+    MSG msg = {};                   // ìœˆë„ìš° ë©”ì‹œì§€ë¥¼ ì €ìž¥í•˜ëŠ” êµ¬ì¡°ì²´ (ìœˆë„ìš° ë©”ì‹œì§€ ë£¨í”„ì—ì„œ ë©”ì‹œì§€ë¥¼ ë°›ì•„ì„œ ì²˜ë¦¬í•˜ëŠ”ë° ì‚¬ìš©)
 
-    while (msg.message != WM_QUIT)      // ÇÁ·Î±×·¥ÀÌ Á¾·áµÉ ¶§±îÁö ¸Þ½ÃÁö ·çÇÁ¸¦ °è¼Ó ½ÇÇà
+    while (msg.message != WM_QUIT)      // í”„ë¡œê·¸ëž¨ì´ ì¢…ë£Œë  ë•Œê¹Œì§€ ë©”ì‹œì§€ ë£¨í”„ë¥¼ ê³„ì† ì‹¤í–‰
     {
-        if (PeekMessage(                // ¸Þ½ÃÁö Å¥¿¡¼­ ¸Þ½ÃÁö È®ÀÎ
-            &msg,                       // ¸Þ½ÃÁö¸¦ ÀúÀåÇÒ ±¸Á¶Ã¼ Æ÷ÀÎÅÍ
-            nullptr,                    // À©µµ¿ì ÇÚµé(nullptrÀÌ¸é ¸ðµç À©µµ¿ìÀÇ ¸Þ½ÃÁö¸¦ È®ÀÎ)
-            0,                          // ¸Þ½ÃÁö ¹üÀ§ÀÇ ÃÖ¼Ò°ª(0 ÀÌ¸é ¸ðµç ¸Þ½ÃÁö È®ÀÎ)  Å°º¸µå³ª ¸¶¿ì½º°¡ º¸³½ ¸Þ½ÃÁö
-            0,                          // ¸Þ½ÃÁö ¹üÀ§ÀÇ ÃÖ´ë°ª(0 ÀÌ¸é ¸ðµç ¸Þ½ÃÁö È®ÀÎ)
-            PM_REMOVE                   // PeekMessage Ã³¸®ÇÑ ÈÄ Å¥¿¡¼­ ¸Þ½ÃÁö°¡ Á¦°Å.
+        if (PeekMessage(                // ë©”ì‹œì§€ íì—ì„œ ë©”ì‹œì§€ í™•ì¸
+            &msg,                       // ë©”ì‹œì§€ë¥¼ ì €ìž¥í•  êµ¬ì¡°ì²´ í¬ì¸í„°
+            nullptr,                    // ìœˆë„ìš° í•¸ë“¤(nullptrì´ë©´ ëª¨ë“  ìœˆë„ìš°ì˜ ë©”ì‹œì§€ë¥¼ í™•ì¸)
+            0,                          // ë©”ì‹œì§€ ë²”ìœ„ì˜ ìµœì†Œê°’(0 ì´ë©´ ëª¨ë“  ë©”ì‹œì§€ í™•ì¸)  í‚¤ë³´ë“œë‚˜ ë§ˆìš°ìŠ¤ê°€ ë³´ë‚¸ ë©”ì‹œì§€
+            0,                          // ë©”ì‹œì§€ ë²”ìœ„ì˜ ìµœëŒ€ê°’(0 ì´ë©´ ëª¨ë“  ë©”ì‹œì§€ í™•ì¸)
+            PM_REMOVE                   // PeekMessage ì²˜ë¦¬í•œ í›„ íì—ì„œ ë©”ì‹œì§€ê°€ ì œê±°.
         ))
         {
-            TranslateMessage(&msg);     // Å°º¸µå ÀÔ·Â ¸Þ½ÃÁö¸¦ ¹®ÀÚ ¸Þ½ÃÁö·Î º¯È¯ÇÏ´Â ÇÔ¼ö
-            DispatchMessage(&msg);      // ¸Þ½ÃÁö¸¦ ÇØ´ç À©µµ¿ì ÇÁ·Î½ÃÀú·Î Àü´ÞÇÏ´Â ÇÔ¼ö (WndProc ÇÔ¼ö·Î ¸Þ½ÃÁö¸¦ Àü´ÞÇÏ¿© Ã³¸®)
+            TranslateMessage(&msg);     // í‚¤ë³´ë“œ ìž…ë ¥ ë©”ì‹œì§€ë¥¼ ë¬¸ìž ë©”ì‹œì§€ë¡œ ë³€í™˜í•˜ëŠ” í•¨ìˆ˜
+            DispatchMessage(&msg);      // ë©”ì‹œì§€ë¥¼ í•´ë‹¹ ìœˆë„ìš° í”„ë¡œì‹œì €ë¡œ ì „ë‹¬í•˜ëŠ” í•¨ìˆ˜ (WndProc í•¨ìˆ˜ë¡œ ë©”ì‹œì§€ë¥¼ ì „ë‹¬í•˜ì—¬ ì²˜ë¦¬)
         }
         else
         {
             ///////////////////////////
             // D3D11
-            Render();                   // È­¸é¿¡ ±×¸®´Â ÇÔ¼ö (D3D11À» »ç¿ëÇÏ¿© È­¸é¿¡ ±×·¡ÇÈÀ» ·»´õ¸µÇÏ´Â ÇÔ¼ö)   
-                                        // ¸Þ½ÃÁö Å¥¿¡ Ã³¸®ÇÒ ¸Þ½ÃÁö°¡ ¾øÀ» ¶§ Render ÇÔ¼ö¸¦ È£ÃâÇÏ¿© È­¸éÀ» °è¼Ó ¾÷µ¥ÀÌÆ® (°ÔÀÓ·çÇÁÀÇ ÇÙ½É)
+            Render();                   // í™”ë©´ì— ê·¸ë¦¬ëŠ” í•¨ìˆ˜ (D3D11ì„ ì‚¬ìš©í•˜ì—¬ í™”ë©´ì— ê·¸ëž˜í”½ì„ ë Œë”ë§í•˜ëŠ” í•¨ìˆ˜)   
+                                        // ë©”ì‹œì§€ íì— ì²˜ë¦¬í•  ë©”ì‹œì§€ê°€ ì—†ì„ ë•Œ Render í•¨ìˆ˜ë¥¼ í˜¸ì¶œí•˜ì—¬ í™”ë©´ì„ ê³„ì† ì—…ë°ì´íŠ¸ (ê²Œìž„ë£¨í”„ì˜ í•µì‹¬)
         }                               
 
     }
