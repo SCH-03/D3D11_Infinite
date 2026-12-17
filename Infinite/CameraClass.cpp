@@ -1,4 +1,4 @@
-#include "CameraClass.h"
+ï»¿#include "CameraClass.h"
 #include "Math.h"
 
 
@@ -54,53 +54,53 @@ XMFLOAT3 CameraClass::GetRotation()
 }
 
 
-// up º¤ÅÍ, À§Ä¡, È¸Àü µî º¯¼ö¸¦ ¼³Á¤ÇÏ¿© ¿øÀ§Ä¡¿¡¼­ +z¸¦ ¹Ù¶óº¸´Â viewº¯È¯Çà·ÄÀ» ¸¸µê
-// position, LookAt, Up °ªÀ¸·Î D3DXMatrixLookAtLH() ÇÔ¼ö¸¦ È£ÃâÇÏ¿© Ä«¸Þ¶ó È¸Àü°ú º¯È¯À» Ç¥ÇöÇÏ´Â ºäÇà·ÄÀ» ¸¸µé¼ö ÀÖ´Ù.
+// up ë²¡í„°, ìœ„ì¹˜, íšŒì „ ë“± ë³€ìˆ˜ë¥¼ ì„¤ì •í•˜ì—¬ ì›ìœ„ì¹˜ì—ì„œ +zë¥¼ ë°”ë¼ë³´ëŠ” viewë³€í™˜í–‰ë ¬ì„ ë§Œë“¦
+// position, LookAt, Up ê°’ìœ¼ë¡œ D3DXMatrixLookAtLH() í•¨ìˆ˜ë¥¼ í˜¸ì¶œí•˜ì—¬ ì¹´ë©”ë¼ íšŒì „ê³¼ ë³€í™˜ì„ í‘œí˜„í•˜ëŠ” ë·°í–‰ë ¬ì„ ë§Œë“¤ìˆ˜ ìžˆë‹¤.
 void CameraClass::Render()
 {
 	XMFLOAT3 up, position, lookAt;
 	float yaw, pitch, roll;
 	XMMATRIX rotationMatrix;
 
-	// up º¤ÅÍ
+	// up ë²¡í„°
 	// y-up 
 	up.x = 0.0f;
 	up.y = 1.0f;
 	up.z = 0.0f;
 
-	// ¿ùµå ÁÂÇ¥¿¡¼­ Ä«¸Þ¶ó À§Ä¡¸¦ ¼³Á¤
+	// ì›”ë“œ ì¢Œí‘œì—ì„œ ì¹´ë©”ë¼ ìœ„ì¹˜ë¥¼ ì„¤ì •
 	position.x = m_positionX;
 	position.y = m_positionY;
 	position.z = m_positionZ;
 
-	// Ä«¸Þ¶ó°¡ º¸´Â ¹æÇâ
+	// ì¹´ë©”ë¼ê°€ ë³´ëŠ” ë°©í–¥
 	lookAt.x = 0.0f;
 	lookAt.y = 0.0f;
 	lookAt.z = 1.0f;
 
-	// yaw(YÃà), pitch(XÃà), roll(ZÃà) È¸Àü°ªÀ» ¶óµð¾È °ªÀ¸·Î ¼³Á¤
+	// yaw(Yì¶•), pitch(Xì¶•), roll(Zì¶•) íšŒì „ê°’ì„ ë¼ë””ì•ˆ ê°’ìœ¼ë¡œ ì„¤ì •
 	pitch = m_rotationX * 0.0174532925f;
 	yaw = m_rotationY * 0.0174532925f;
 	roll = m_rotationZ * 0.0174532925f;
 
-	// È¸Àü Çà·Ä »ý¼º
-	// ¶óµð¾È °ªÀ¸·Î È¸Àü Çà·Ä ¸¸µé±â.
-	// D3DXMatrixRotationYawPitchRoll - D3D9 10 ¹öÀü
+	// íšŒì „ í–‰ë ¬ ìƒì„±
+	// ë¼ë””ì•ˆ ê°’ìœ¼ë¡œ íšŒì „ í–‰ë ¬ ë§Œë“¤ê¸°.
+	// D3DXMatrixRotationYawPitchRoll - D3D9 10 ë²„ì „
 	/*
 	XMMATRIX XM_CALLCONV XMMatrixRotationRollPitchYaw(
-		[in] float Pitch,	¶óµð¾È
-		[in] float Yaw,		¶óµð¾È
-		[in] float Roll		¶óµð¾È
+		[in] float Pitch,	ë¼ë””ì•ˆ
+		[in] float Yaw,		ë¼ë””ì•ˆ
+		[in] float Roll		ë¼ë””ì•ˆ
 	) noexcept;
 	*/
-	// °¢ Ãà¿¡ ´ëÇÑ È¸ÀüÇà·ÄÀ» ±¸ÇÏ´Â ÇÔ¼ö´Â 
+	// ê° ì¶•ì— ëŒ€í•œ íšŒì „í–‰ë ¬ì„ êµ¬í•˜ëŠ” í•¨ìˆ˜ëŠ” 
 	/*
 	XMMatrixRotationX()
 	XMMatrixRotationY()
 	XMMatrixRotationZ()
 
 	XMMATRIX XM_CALLCONV XMMatrixRotationX(
-		[in] float Angle	¶óµð¾È
+		[in] float Angle	ë¼ë””ì•ˆ
 	) noexcept;
 	*/
 
@@ -108,55 +108,55 @@ void CameraClass::Render()
 
 
 
-	// lookAt, up º¤ÅÍ¸¦ È¸ÀüÇà·Ä·Î È¸Àü º¯È¯
+	// lookAt, up ë²¡í„°ë¥¼ íšŒì „í–‰ë ¬ë¡œ íšŒì „ ë³€í™˜
 	/*
 	XMVECTOR XM_CALLCONV XMVector3TransformCoord(
-		[in] FXMVECTOR V,	3D º¤ÅÍ
-		[in] FXMMATRIX M	º¯È¯ ¸ÅÆ®¸¯½º
+		[in] FXMVECTOR V,	3D ë²¡í„°
+		[in] FXMMATRIX M	ë³€í™˜ ë§¤íŠ¸ë¦­ìŠ¤
 	) noexcept;
-	¹ÝÈ¯ : º¯È¯µÈ º¤ÅÍ
+	ë°˜í™˜ : ë³€í™˜ëœ ë²¡í„°
 	*/
 	/*
-	XMFLOAT3¸¦ XMVECTOR·Î
+	XMFLOAT3ë¥¼ XMVECTORë¡œ
 	XMVECTOR XM_CALLCONV XMLoadFloat3(
 		[in] const XMFLOAT3 * pSource 
 	) noexcept;
-	¹ÝÈ¯ : XMVECTOR
+	ë°˜í™˜ : XMVECTOR
 
-	XMVECTOR¸¦ XMFLOAT3·Î
+	XMVECTORë¥¼ XMFLOAT3ë¡œ
 	void XM_CALLCONV XMStoreFloat3(
-		[out] XMFLOAT3  *pDestination,	µ¥ÀÌÅÍ¸¦ ÀúÀåÇÒ Æ÷ÀÎÅÍ
-		[in]  FXMVECTOR V				XMFLOAT3È­ ½ÃÅ³ XMVECTOR
+		[out] XMFLOAT3  *pDestination,	ë°ì´í„°ë¥¼ ì €ìž¥í•  í¬ì¸í„°
+		[in]  FXMVECTOR V				XMFLOAT3í™” ì‹œí‚¬ XMVECTOR
 	) noexcept;
-	¹ÝÈ¯ : XMFLOAT3
+	ë°˜í™˜ : XMFLOAT3
 	*/
 	
-	// XMFLOAT3 -> XMVECTOR·Î
+	// XMFLOAT3 -> XMVECTORë¡œ
 	XMVECTOR v_lookAt = XMLoadFloat3(&lookAt);
 	XMVECTOR v_up = XMLoadFloat3(&up);
 	XMVECTOR v_position = XMLoadFloat3(&position);
 
-	// XMVECTOR·Î rotationMatrix·Î È¸Àü
+	// XMVECTORë¡œ rotationMatrixë¡œ íšŒì „
 	XMVector3TransformCoord(v_lookAt, rotationMatrix);
 	XMVector3TransformCoord(v_up, rotationMatrix);
 
-	// È¸ÀüµÈ XMVECTOR -> XMFLOAT3·Î
+	// íšŒì „ëœ XMVECTOR -> XMFLOAT3ë¡œ
 	XMStoreFloat3(&lookAt, v_lookAt);
 
-	// È¸ÀüµÈ ¹æÇâÀ» ¹Ù¶óº¸´Â  lookAtÀ» positionÀ¸·Î ÀÌµ¿
+	// íšŒì „ëœ ë°©í–¥ì„ ë°”ë¼ë³´ëŠ”  lookAtì„ positionìœ¼ë¡œ ì´ë™
 	lookAt = position + lookAt;
 
-	// È¸Àü ¹× ÀÌµ¿ÀÌ Àû¿ëµÈ lookAtÀ» ´Ù½Ã XMVECTOR·Î
+	// íšŒì „ ë° ì´ë™ì´ ì ìš©ëœ lookAtì„ ë‹¤ì‹œ XMVECTORë¡œ
 	v_lookAt = XMLoadFloat3(&lookAt);
 
-	// ºä Çà·Ä »ý¼º
+	// ë·° í–‰ë ¬ ìƒì„±
 	/*
 	XMMATRIX XM_CALLCONV XMMatrixLookAtLH(
-		[in] FXMVECTOR EyePosition,			Ä«¸Þ¶óÀÇ À§Ä¡
-		[in] FXMVECTOR FocusPosition,		ÃÊÁ¡ À§Ä¡
-		[in] FXMVECTOR UpDirection			Ä«¸Þ¶óÀÇ À§ÂÊ ¹æÇâ
+		[in] FXMVECTOR EyePosition,			ì¹´ë©”ë¼ì˜ ìœ„ì¹˜
+		[in] FXMVECTOR FocusPosition,		ì´ˆì  ìœ„ì¹˜
+		[in] FXMVECTOR UpDirection			ì¹´ë©”ë¼ì˜ ìœ„ìª½ ë°©í–¥
 	) noexcept;
-	¹ÝÈ¯ : ¿ùµå°ø°£¿¡¼­ ºä °ø°£À¸·Î º¯È¯ÇÏ´Â ºä Çà·Ä
+	ë°˜í™˜ : ì›”ë“œê³µê°„ì—ì„œ ë·° ê³µê°„ìœ¼ë¡œ ë³€í™˜í•˜ëŠ” ë·° í–‰ë ¬
 	*/
 
 	m_viewMatrix = XMMatrixLookAtLH(v_position, v_lookAt, v_up);

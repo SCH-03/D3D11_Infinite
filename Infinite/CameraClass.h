@@ -1,26 +1,26 @@
-#pragma once
+ï»¿#pragma once
 
-// ºä Æ÷ÀÎÆ®
-// ÀüÃ³¸®¹® #define, #if, #ifdef, #ifndef, #defined, #undef 
-// ÄÄÆÄÀÏ ÀÌÀü¿¡ ¹Ì¸® Ã³¸®µÇ´Â ¹®Àå
-// ±âÁ¸¿¡ ÀÖ´Â ¹æ´ëÇÑ ÄÚµå¸¦ Áö¿ìÁö ¾Ê°í È°¼ºÈ­/ºñÈ°¼ºÈ­ ÇÏ´Âµ¥ °¡Àå ¸¹ÀÌ »ç¿ëµÈ´Ù.
-// ÆÄÀÏ Ã³¸® : #include
-// ÇüÅÂ Á¤ÀÇ : #define, #undef
-// Á¶°Ç Ã³¸® : #if, #ifdef, #ifndef, #else, #elif, #endif
-// ¿¡·¯ Ã³¸® : #error
-// µğ¹ö±ë	: #line
-// ÄÄÆÄÀÏ ¿É¼Ç Ã³¸® : #pragma
+// ë·° í¬ì¸íŠ¸
+// ì „ì²˜ë¦¬ë¬¸ #define, #if, #ifdef, #ifndef, #defined, #undef 
+// ì»´íŒŒì¼ ì´ì „ì— ë¯¸ë¦¬ ì²˜ë¦¬ë˜ëŠ” ë¬¸ì¥
+// ê¸°ì¡´ì— ìˆëŠ” ë°©ëŒ€í•œ ì½”ë“œë¥¼ ì§€ìš°ì§€ ì•Šê³  í™œì„±í™”/ë¹„í™œì„±í™” í•˜ëŠ”ë° ê°€ì¥ ë§ì´ ì‚¬ìš©ëœë‹¤.
+// íŒŒì¼ ì²˜ë¦¬ : #include
+// í˜•íƒœ ì •ì˜ : #define, #undef
+// ì¡°ê±´ ì²˜ë¦¬ : #if, #ifdef, #ifndef, #else, #elif, #endif
+// ì—ëŸ¬ ì²˜ë¦¬ : #error
+// ë””ë²„ê¹…	: #line
+// ì»´íŒŒì¼ ì˜µì…˜ ì²˜ë¦¬ : #pragma
 // 
 //
 // 
-//#if : ~ÀÌ ÂüÀÌ¶ó¸é
-//#ifdef : ~ÀÌ Á¤ÀÇµÇ¾î ÀÖ´Ù¸é
-//#else : #if³ª #ifdef¿¡ ´ëÀÀ
+//#if : ~ì´ ì°¸ì´ë¼ë©´
+//#ifdef : ~ì´ ì •ì˜ë˜ì–´ ìˆë‹¤ë©´
+//#else : #ifë‚˜ #ifdefì— ëŒ€ì‘
 //#elif : "else if"
-//#endif : #if, #ifdef, #infdef°¡ ³¡³µÀ½À» ¾Ë¸°´Ù.
+//#endif : #if, #ifdef, #infdefê°€ ëë‚¬ìŒì„ ì•Œë¦°ë‹¤.
 
-// #ifndef Çì´õ¸í_H__~ #endif
-// Çì´õÆÄÀÏÀÌ °ãÄ¡´Â °ÍÀ» ¸·±â À§ÇÑ ÀÏÁ¾ÀÇ ¸ÅÅ©·Î
+// #ifndef í—¤ë”ëª…_H__~ #endif
+// í—¤ë”íŒŒì¼ì´ ê²¹ì¹˜ëŠ” ê²ƒì„ ë§‰ê¸° ìœ„í•œ ì¼ì¢…ì˜ ë§¤í¬ë¡œ
 #ifndef _CAMERACLASS_H_
 #define _CAMERACLASS_H_
 
@@ -32,16 +32,16 @@ class CameraClass
 {
 public:
 	CameraClass();
-	//CameraClass(const CameraClass&); ´Ù¸¥ CameraClass¸¦ µ¤¾î¾²´Â°æ¿ì ÇöÀç´Â ÇÊ¿ä¾ø¾îº¸¿© ÁÖ¼®Ã³¸®
+	//CameraClass(const CameraClass&); ë‹¤ë¥¸ CameraClassë¥¼ ë®ì–´ì“°ëŠ”ê²½ìš° í˜„ì¬ëŠ” í•„ìš”ì—†ì–´ë³´ì—¬ ì£¼ì„ì²˜ë¦¬
 	~CameraClass();
 
-	void SetPosition(float x, float y, float z);		// Ä«¸Ş¶ó À§Ä¡ ¼³Á¤
-	void SetRotation(float x, float y, float z);		// Ä«¸Ş¶ó È¸Àü ¼³Á¤
+	void SetPosition(float x, float y, float z);		// ì¹´ë©”ë¼ ìœ„ì¹˜ ì„¤ì •
+	void SetRotation(float x, float y, float z);		// ì¹´ë©”ë¼ íšŒì „ ì„¤ì •
 
 	XMFLOAT3 GetPosition();
 	XMFLOAT3 GetRotation();	
 			
-	void Render();	// Ä«¸Ş¶óÀÇ À§Ä¡¿Í È¸Àü°ªÀ» »ç¿ëÇÏ¿© ºäÇà·ÄÀ» ¸¸µé°í ¾÷µ¥ÀÌÆ® 
+	void Render();	// ì¹´ë©”ë¼ì˜ ìœ„ì¹˜ì™€ íšŒì „ê°’ì„ ì‚¬ìš©í•˜ì—¬ ë·°í–‰ë ¬ì„ ë§Œë“¤ê³  ì—…ë°ì´íŠ¸ 
 	void GetViewMatrix(XMMATRIX& viewMatrix);
 
 private:
