@@ -5,7 +5,6 @@ cbuffer ConstantBuffer : register(b0)
     float4x4 projectionMatrix;
     
     float4x4 transform;
-    //float4x4 scale;
 }
 
 struct PSInput

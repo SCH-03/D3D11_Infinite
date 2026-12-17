@@ -17,11 +17,17 @@ https://learn.microsoft.com/ko-kr/windows/win32/direct3dgetstarted/work-with-dxg
 RasterizerState
 w, p matrix
 
+변환행렬계산 방식
+
+궁금했던 사항 : 
+변환행렬을 넘기기전에 전치해줘야하는이유
+https://woo-dev.tistory.com/249
 
 
 
 
 
+참고 자료:
 window와 viewport의 차이
 https://colinch4.github.io/2021-06-28/window%EC%99%80-viewport/
 https://m.blog.naver.com/onnon0225/60053925135
